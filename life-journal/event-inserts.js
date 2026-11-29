@@ -148,6 +148,25 @@
   function ink(ctx,x,y,text,font,color) {
     ctx.font=font+" "+paperFont;ctx.fillStyle=color;ctx.fillText(text,x,y);
   }
+  // A synchronous paper backing for the first frame, including offline reads.
+  // Its fold and margins share the finished journal's 600 × 300 coordinates.
+  function paperBacking(ctx){
+    ctx.save();
+    ctx.fillStyle="#704b31";ctx.fillRect(0,0,600,300);
+    const edges=new Path2D("M0 6 Q9 0 26 0 H260 Q281 0 300 10 Q316 0 341 0 H580 Q597 0 600 7 V290 Q590 297 573 295 Q344 282 319 293 L300 300 Q277 283 253 285 Q120 290 16 296 Q5 295 0 292Z");
+    ctx.fillStyle="#bb8d5b";ctx.fill(edges);
+    const face=new Path2D("M2 6 Q10 1 27 1 H259 Q282 0 300 10 Q318 0 339 1 H579 Q592 0 598 7 L597 281 Q589 289 573 287 Q469 280 371 278 Q323 278 301 292 Q281 280 254 279 Q130 283 16 289 Q7 290 2 285Z");
+    ctx.clip(face);
+    const paper=ctx.createLinearGradient(0,0,600,0);
+    for(const [at,colour] of [[0,"#cb9b67"],[.06,"#e8bc88"],[.35,"#f3d2a2"],[.47,"#e9bb86"],
+      [.497,"#ba8857"],[.502,"#a77649"],[.509,"#d4a573"],[.55,"#eac18e"],[.79,"#f1cfa0"],[1,"#dfb07a"]])paper.addColorStop(at,colour);
+    ctx.fillStyle=paper;ctx.fillRect(0,0,600,300);
+    const shade=ctx.createLinearGradient(0,0,0,300);
+    shade.addColorStop(0,"#a96e3729");shade.addColorStop(.24,"#ffebbe0c");
+    shade.addColorStop(.8,"#f2dfb600");shade.addColorStop(1,"#995f3529");
+    ctx.fillStyle=shade;ctx.fillRect(0,0,600,300);
+    ctx.restore();
+  }
   function drawLeaf(info,s,art,key) {
     const {ctx}=art;
     ctx.save();
@@ -188,7 +207,11 @@
     const onPaper=key==="journal"||illustration;
     const zoom=onPaper?1:1+.075*v,drift=(onPaper||info.reducedMotion||info.paused)?0:Math.sin(t*.3)*.6;
     backdrop(path,(onPaper?0:direction*v*10)+drift,zoom);
-    if(!canPaint(path))return;
+    if(!canPaint(path)){
+      paperBacking(ctx);
+      drawLeaf(info,s,art,key);
+      return;
+    }
     if(key==="story-frames/frame-039"){
       const oldYear=Number.isInteger(s.birthYear)&&Number.isFinite(age)?s.birthYear+Math.min(23,Math.max(0,age-1)):null;
       const inscription=oldYear?oldYear+"·05·12":"05·12";
