@@ -41,6 +41,7 @@
         name=m.mode==='choice'?place+' · 画中选择':place;
       }
       if(window.EventInserts?.placeLife(m))name=[state.origin?.country,m.mode==='choice'?'你的选择':name].filter(Boolean).join(' · ');
+      if(m.mode==='choice'&&pins.classList.contains('paper-actions')&&!window.EventInserts?.placeLife(m))name='你的选择';
       if(m.recollected)name='回想 · '+m.eventAge+'岁';
       speaker.textContent=(preview&&Number.isFinite(m.eventAge)?m.eventAge+'岁 · ':'')+name;
       el.dataset.mode=m.mode;
@@ -73,7 +74,14 @@
       else{art=null;canvas.getContext("2d")?.clearRect(0,0,canvas.width,canvas.height);}
       const pos=window.LifeStageArt?.points(list.length,config)||list.map((_,i)=>({x:list.length===1?.5:.18+.64*i/(list.length-1),y:.65}));
       const enacted=canvas.dataset.shot==='nga-child';
-      const paperControls=enacted||canvas.dataset.paper==='true'||window.EventInserts?.placeLife(m);
+      // These choices are made by the people in the scene. Their faces and hands
+      // must stay visible even when a translated button label wraps on a phone.
+      const choiceOffPicture=m.mode==='choice'&&(
+        ['temper','story-chapter-song'].includes(m.cardId)||
+        ['childhood','storyboard','object','country-object'].includes(canvas.dataset.shot)
+      );
+      const readingPage=list.length===1&&list[0].id===page.id;
+      const paperControls=readingPage||choiceOffPicture||enacted||canvas.dataset.paper==='true'||window.EventInserts?.placeLife(m);
       if(paperControls)canvas.parentElement.after(pins);
       else canvas.after(pins);
       pins.classList.toggle('paper-actions',Boolean(paperControls));

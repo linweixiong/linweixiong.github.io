@@ -30,10 +30,10 @@
       image.height = 300;
       image.loading = grid.childElementCount<2?"eager":"lazy";
       image.decoding = "async";
-      if(row===dhaka)image.src="./assets/bangladesh-door/studio-girl.webp";
+      if(row===dhaka)image.src=LifeStageArt.assetURL("bangladesh-door/studio-girl");
       else{
         const view={state:{sex:WorldSampleCast[row.key]},mode:"event",sourceKey:row.sourceKey,eventId:WorldChapters.eventId(row.sourceKey,"intro")};
-        image.src="./assets/"+WorldMotion.shot(view).final+".webp";
+        image.src=LifeStageArt.assetURL(WorldMotion.shot(view).final);
       }
       const place = document.createElement("span"), title=document.createElement("h2");
       place.textContent = locationLabel(row);

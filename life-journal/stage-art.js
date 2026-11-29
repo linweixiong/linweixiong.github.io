@@ -1,7 +1,35 @@
 /* A scene is a view of a saved moment. Its local clock and props never advance a life. */
 (() => {
   "use strict";
-  const W=600,H=300, assetRoot="./assets/life-stage/", images=new Map();
+  const W=600,H=300, images=new Map();
+  const revisions={
+    "event-inserts/buttons":"c4d19c263d15",
+    "event-inserts/school-explain":"61bb560c0ab1",
+    "event-inserts/school-listen":"d8f8c6471662",
+    "event-inserts/school-return":"29a7188ed3a0",
+    "event-inserts/tablecloth":"4c4b15c7621c",
+    "india-life/punjab-child-stall-girl":"21154cc46fa6",
+    "india-life/punjab-door-wait":"df4833f4b379",
+    "india-life/punjab-song-wait-boy":"e791f60d6ac5",
+    "india-life/punjab-song-wait":"b5ebfb5a6804",
+    "india-life/tamil-door-wait":"f92cb69fb4e3",
+    "india-life/tamil-song-wait-girl":"e77df69c41b2",
+    "india-life/tamil-song-wait":"994eaa0bb9ec",
+    "life-stage/props":"93aa72c20dd1",
+    "story-frames/frame-024":"526dcf2a5a71",
+    "story-frames/frame-030":"a39b47c7a570",
+    "story-frames/frame-056":"b264a105a3da",
+    "story-frames/frame-158":"78c0f9420ec0",
+    "world-moments/CHN/bMid":"f77cffac8a98",
+    "world-moments/IND-PB-F/intro":"21154cc46fa6",
+    "world-moments/IND-TN-F/bStart":"a68c0fa52738",
+    "world-moments/PAK-F/bMid":"053d2071f925",
+  };
+  function assetURL(key){
+    const name=key.includes("/")?key:"life-stage/"+key;
+    const stamp=revisions[name];
+    return "./assets/"+name+".webp"+(stamp?"?v="+stamp:"");
+  }
   const motifs=["bird","bell","hand","chair","ball","wheel","boat","book","pencil","bag","bowl","key","ticket","clock","tool","leaf","letter","cloth","lamp","coin"];
   function points(n,info) {
     if(n===2 && globalThis.WorldChapters?.beat(info)?.phase==="choice")
@@ -20,8 +48,7 @@
   function image(key) {
     if (!images.has(key)) {
       const img=new Image();img.decoding="async";
-      if(key.includes("/"))img.src="./assets/"+key+".webp";
-      else img.src=assetRoot+key+".webp";
+      img.src=assetURL(key);
       images.set(key,img);
     }
     return images.get(key);
@@ -98,7 +125,7 @@
     }
     function backdrop(key,dx=0,zoom=1){
       const img=resource(key);
-      if(canvas.dataset)canvas.dataset.stageAsset=key.includes("/")?"./assets/"+key+".webp":assetRoot+key+".webp";
+      if(canvas.dataset)canvas.dataset.stageAsset="./assets/"+(key.includes("/")?key:"life-stage/"+key)+".webp";
       if(ready(img)){
         ctx.drawImage(img,Math.round((W-W*zoom)/2+dx),Math.round((H-H*zoom)/2),Math.ceil(W*zoom),Math.ceil(H*zoom));
         if(canvas.dataset)canvas.dataset.stagePainted=canvas.dataset.stageAsset;
@@ -431,5 +458,5 @@
       destroy(){dead=true;if(request)cancelAnimationFrame(request);observer?.disconnect();document.removeEventListener("visibilitychange",sync);for(const img of watched)img.removeEventListener("load",loaded);}
     };
   }
-  globalThis.LifeStageArt=Object.freeze({mount,points});
+  globalThis.LifeStageArt=Object.freeze({mount,points,assetURL});
 })();
