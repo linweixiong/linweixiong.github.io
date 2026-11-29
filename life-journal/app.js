@@ -4,7 +4,7 @@
   const chapterParam = new URLSearchParams(location.search).get("chapter");
   if (chapterParam) {
     const loader = document.createElement("script");
-    loader.src = chapterParam==="nga-childhood" ? "./nga-child-preview.js?v=20261129-actors" : "./dhaka-preview.js?v=20261129-actors";
+    loader.src = chapterParam==="nga-childhood" ? "./nga-child-preview.js?v=20261129-actors-3" : "./dhaka-preview.js?v=20261129-actors";
     loader.onerror = () => {
       const main = document.getElementById("main");
       main.innerHTML = '<p>片段载入中断。<a href="?chapter=world">打开故事目录</a> · <a href="./">返回游戏</a></p>';

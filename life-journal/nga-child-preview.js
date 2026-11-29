@@ -51,6 +51,7 @@
     meter.hidden=type==="choice";pause.hidden=false;
     again.hidden=type!=="result";
     mounted?.destroy();host.innerHTML=LifeStageView.frame();
+    host.querySelector("figcaption").hidden=root.classList.contains("without-subtitles");
     if(type==="choice"){
       state.pending.options.forEach((option,i)=>{
         const note=document.createElement("span");note.hidden=true;note.id="option-note-"+i;
@@ -93,6 +94,7 @@
   again.onclick=()=>{if(phase==="result"&&beforeChoice){state=beforeChoice;show("choice");}};
   subtitles.onclick=()=>{
     const hidden=root.classList.toggle("without-subtitles");
+    host.querySelector("figcaption").hidden=hidden;
     subtitles.setAttribute("aria-pressed",String(hidden));subtitles.textContent=hidden?"显示字幕":"隐藏字幕";
     showAge();
   };
