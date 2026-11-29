@@ -98,6 +98,7 @@ html[data-theme] .title-controls .birth-button {min-height:50px;min-width:170px;
   .foot {min-height:56px}
 }
 @media(max-width:460px) {
+  #preferences>summary {min-width:44px}
   .mast-actions {gap:10px}.mast-actions .text-btn::before {display:none}
   .mast-actions .preferences {position:static}
   .mast-actions .preferences .pref-panel {right:12px;top:100%;width:min(260px,calc(100vw - 24px))}
@@ -107,5 +108,8 @@ html[data-theme] .title-controls .birth-button {min-height:50px;min-width:170px;
 }
 @media(max-width:360px) {
   .mast-inner,main,.foot {padding-inline:10px}
+  .mast-inner {gap:4px}
+  .mast-inner:has(.save-status:not(:empty)) .mast-actions {column-gap:3px}
+  .mast-actions>.save-status,.mast-actions>[data-action=help] {white-space:nowrap}
   .title-copy {padding-inline:16px}
 }

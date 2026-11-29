@@ -63,6 +63,16 @@
   let previous = null;
   let jumpedFrom = null;
   let setup = true;
+  const homeViewKey = "rensheng-shouji.at-home";
+  let atHome = false;
+  try { atHome = sessionStorage.getItem(homeViewKey) === "1"; } catch { /* Session storage is optional. */ }
+  function rememberHome(value) {
+    atHome = value;
+    try {
+      if (value) sessionStorage.setItem(homeViewKey, "1");
+      else sessionStorage.removeItem(homeViewKey);
+    } catch { /* The current tab can still navigate. */ }
+  }
   let lastRaw = null;
   let pendingHistoryRaw = null;
   let damaged = false;
@@ -125,14 +135,19 @@
       '<option value="population"' + (birthMode === "population" ? ' selected' : '') + '>按在世人口</option></select></label></div></details>';
   }
   function opening() {
+    const current = state && !state.ended;
+    const description = current
+      ? safe(state.name) + " · " + safe(locationName(place(state.region, state.birthYear))) + " · " + safe(ageLabel(state))
+      : "你将随机出生在十二个国家之一。<br>每逢人生岔路，时间都会停下，等你选择。";
+    const birthButton = '<button type="button" class="primary birth-button" data-action="birth"><i class="dice-mark" aria-hidden="true"></i>随机出生</button>';
     return '<section class="title-screen"><div class="title-frame">' +
       '<picture><source media="(max-width:760px)" srcset="./assets/midnight-platform-768.webp"><img class="station-art" src="./assets/midnight-platform.webp" alt="" fetchpriority="high"></picture>' +
       '<div class="station-shade" aria-hidden="true"></div><div class="title-copy">' +
       '<p class="title-kicker"><i aria-hidden="true"></i>互动人生年鉴</p><h1>忽然而已</h1>' +
-      '<p class="title-description">你将随机出生在十二个国家之一。<br>每逢人生岔路，时间都会停下，等你选择。</p>' +
-      '<div class="title-controls"><button type="button" class="primary birth-button" data-action="birth"><i class="dice-mark" aria-hidden="true"></i>随机出生</button>' +
+      '<p class="title-description">' + description + '</p><div class="title-controls">' +
+      (current ? button("resume", "继续这一生", "primary birth-button") + button("birth", "重新出生") : birthButton) +
       '<a class="secondary title-chapters" href="?chapter=world">体验各国故事</a>' +
-      (state ? button("resume", "返回当前人生") : "") + '</div></div></div>' +
+      (state?.ended ? button("resume", "回看这一生") : "") + '</div></div></div>' +
       worldSettings() + '<div id="pastLives"></div></section>';
   }
   function field(label, value) {
@@ -298,7 +313,7 @@
       '<details class="stage-original"><summary>完整出生登记与故事</summary><dl class="birth-facts" id="birthFacts">'+birthFields(s)+
       (Number.isFinite(s.origin?.lifeExp)?field("地区预期寿命基准",number(s.origin.lifeExp)+"岁"):"")+'</dl><p class="birth-story">'+
       narrative(s,s.log[0]?.text)+'</p>'+(s.version===2?'<p class="era-note">人口资料依据：'+dataLabel(s.birthYear)+'</p>':'')+'</details>'+
-      homeContext(s)+'</section></div></div>'+button("restart","重新开局","text-btn");
+      homeContext(s)+'</section></div></div>'+button("restart","离开，返回首页","text-btn");
   }
   function clockReason() {
     if (state.ended) return "人生已结束";
@@ -405,7 +420,7 @@
     const archive = s.report && !reportNow ? report(s) : "";
     const nav = !s.ended ? '<div class="journal-links">' +
       (s.canRewind && !s.report ? button("rewind","回到16岁重选","text-btn") : "") +
-      button("restart","重新开局","text-btn") + '</div>' : "";
+      button("restart","离开，返回首页","text-btn") + '</div>' : "";
     return legacy + clockBar(s) + '<div class="stage-layout stage-live">'+stage.frame()+rail+'</div>'+
       (s.ended || reportNow ? '<div class="stage-document">'+(s.ended?recall(s):report(s))+'</div>' : '')+
       '<nav class="stage-tabs" aria-label="人生面板"><a href="#reading">人生记录</a><a href="#identity">身份档案</a><a href="#lifeDesk">家人与手记</a></nav>'+
@@ -449,6 +464,8 @@
     main.dataset.life = key;
     scenes = state && clock.started && !state.ended ? api.yearScenes?.(state) || [] : [];
     main.innerHTML = setup || !state ? opening() : life(state);
+    const leaveLife = document.getElementById("leaveLife");
+    if (leaveLife) leaveLife.hidden = setup || !state || state.ended;
     status();
     const mini = document.getElementById("miniClock");
     mini.hidden = true;
@@ -526,7 +543,7 @@
         [row.balance, row.income, row.cost].every(Number.isFinite)) ? compare : null;
     jumpedFrom = Number.isInteger(envelope.jumpedFrom) && envelope.jumpedFrom >= 0 &&
       envelope.jumpedFrom < state.age ? envelope.jumpedFrom : null;
-    setup = false;
+    setup = atHome;
     damaged = false;
   }
   function syncRaw(raw, otherTab) {
@@ -698,15 +715,19 @@
   function begin() {
     const born = () => {
       if (state?.version === 1 && lastRaw) window.LifeDesk?.backupLegacy?.(lastRaw);
-      operate(() => {
+      const started = operate(() => {
         const lifeSeed = seed();
         const yearIndex = era === "random" ? Math.floor(window.LifeWorld.hash(lifeSeed, 3107) / 4294967296 * birthYears.length) : 0;
         const birthYear = era === "random" ? birthYears[yearIndex] : selectedYear;
         return api.create({seed:lifeSeed, birthMode, birthYear});
       }, null, null, clockAPI.restore(null), true);
+      if (started) rememberHome(false);
     };
     if (state || damaged) {
-      alertDialog("开始另一段人生？", "确认后将随机出生，并替换这个浏览器里的当前存档。", "确认开始", born);
+      const description = state && !state.ended
+        ? "重新出生会替换" + state.name + "（" + ageLabel(state) + "）的当前进度。这段未走完的人生不会收进「过往人生」。"
+        : "确认后将随机出生，并替换当前存档。";
+      alertDialog("重新出生？", description, "确认重新出生", born);
       return;
     }
     born();
@@ -725,6 +746,7 @@
         const existing = localStorage.getItem(STORE_KEY);
         if (existing !== lastRaw) { syncRaw(existing, true); return; }
         localStorage.setItem(STORE_KEY, raw);
+        rememberHome(false);
         syncRaw(raw, false);
         message("已恢复之前的旧版人生。");
       } catch { message("浏览器暂时无法写入恢复的存档，请保留当前页面。"); }
@@ -795,12 +817,15 @@
       begin();
     } else if (action === "backup") {
       backup();
-    } else if (action === "restart") {
+    } else if (action === "restart" && state && !setup) {
       flush();
       era = "now"; selectedYear = 2026; birthMode = "newborn";
+      document.getElementById("preferences").open = false;
+      rememberHome(true);
       setup = true;
       render(true);
-    } else if (action === "resume") {
+    } else if (action === "resume" && state && setup) {
+      rememberHome(false);
       setup = false;
       render(true);
     } else if (action === "rewind") {
