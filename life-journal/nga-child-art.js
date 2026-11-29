@@ -590,10 +590,11 @@
         floorPlayer(g,"hero",185,136,{face:-1,crouch:true,scale:.92,lean:5,gaze:.29,t,sex,
           hand:[mix(168,166,k),mix(122,132,k)],point:true});
       }else{
-        stool(g,111,136,20,14);guest(110-11*k,136,{face:1,low:14*(1-k),walk:k>.45&&k<1,step:t*5,hand:[122-11*k,100]});
+        stool(g,98,136,20,14);
+        guest(97-12*k,136,{face:1,low:14*(1-k),walk:k>.45&&k<1,step:t*5,hand:[109-12*k,100]});
         board(g,164,126,.77);
-        proneChild(g,133,130,-1,palettes.hero,"hero",sex,t);
-        if(k>.28)seed(g,114,129);
+        proneChild(g,143-2*k,130,-1,palettes.hero,"hero",sex,t);
+        if(k>.28)seed(g,101,129);
       }
       return;
     }
@@ -605,14 +606,19 @@
       oval(g,"#e8c687",h[0]+1,h[1],2.3,2);oval(g,palettes.hero[1],h[0]+1,h[1],1.2,1.2);return;
     }
     if(beat==="yam"){
-      const k=rise(.3,2.6),hx=156;
-      const whoHand=guest(129,137,{low:10,lean:5,hand:[149,108]});
-      const x=whoHand[0],y=whoHand[1]+7;
-      line(g,"#6c4739",1.6,x-7,y-2,x-4,y-7,x+3,y-7,x+7,y-2);
-      poly(g,"#a6784a",x-9,y-5,x+10,y-5,x+6,y+3,x-6,y+3);
-      for(let i=0;i<3;i++)oval(g,"#8a5d40",x-5+i*4,y-5,3,1.8);
-      hero(hx,138,{face:-1,hand:[mix(x,hx-5,k),mix(y-6,90,k)]});
-      if(k>.65)rect(g,"#5e4537",hx-6,90,2,2);return;
+      const k=rise(.55,2.6),hx=168;
+      const whoHand=guest(117,137,{low:9,lean:6,hand:[142,100]});
+      const x=whoHand[0]+2,y=whoHand[1]+12;
+      line(g,"#714938",2,x-9,y-4,x-5,y-11,x-1,y-12,x+4,y-11,x+9,y-4);
+      poly(g,"#704d3e",x-12,y-5,x+12,y-5,x+8,y+5,x-8,y+5);
+      poly(g,"#bb8853",x-11,y-4,x+11,y-4,x+7,y+4,x-7,y+4);
+      for(let i=-6;i<=6;i+=4)line(g,"#daae71",.8,x+i,y-2,x+i+2,y+3);
+      line(g,"#785239",1,x-9,y,x+9,y);
+      oval(g,"#71403f",x-5,y-5,5.2,2.9);line(g,"#b06c55",1,x-8,y-5,x-6,y-6);
+      oval(g,"#b86c42",x+3,y-5,4.8,3);line(g,"#e3ae6f",1.2,x+1,y-6,x+4,y-6);
+      rect(g,"#553c33",x+5,y-4,1.6,1);line(g,"#d6a36c",1.2,x-12,y-3,x+12,y-3);
+      const h=hero(hx,138,{face:-1,hand:[mix(x+5,hx-9,k),mix(y-6,85,k)]});
+      if(k>.65){rect(g,"#634030",hx-9,85,2,1.5);rect(g,"#775039",h[0]-.8,h[1]-1,1.3,1.1);}return;
     }
     if(beat==="stool"){
       const k=rise(.3,2);
