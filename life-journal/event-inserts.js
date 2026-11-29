@@ -171,22 +171,25 @@
     const {ctx}=art;
     ctx.save();
     const {titles,prose,age,here}=pageLayout(ctx,info,s);
+    const waitingChoice=key==="chapter-wait"&&info.mode==="choice";
     ctx.globalCompositeOperation="multiply";
     // Each leaf has its own baseline, margin and fold. The controls live outside the paper.
     ctx.save();ctx.transform(1,.014,-.013,1,32,0);
     ink(ctx,5,42,[here,Number.isFinite(age)?age+(info.recollected?"岁那年":"岁"):""].filter(Boolean).join("  ·  "),"19px","#704122");
     ctx.strokeStyle="#a88155";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(6,53);ctx.lineTo(231,53);ctx.stroke();
-    titles.slice(0,4).forEach((line,i)=>ink(ctx,5,99+i*34,line,"600 28px","#54341f"));
+    const titleLines=waitingChoice?3:4;
+    titles.slice(0,titleLines).forEach((line,i)=>ink(ctx,5,99+i*34,
+      waitingChoice&&i===titleLines-1&&titles.length>titleLines?line+"…":line,"600 28px","#54341f"));
     if(info.eventTitle==="认人的鞋" && /鞋/.test(info.detail)){
       ctx.save();ctx.translate(65,193);shoeSketch(ctx);ctx.restore();
     }else if(key.startsWith("study-") && titles.length<4){
       art.prop(key.slice(6),125,238,titles.length>2?76:97,-.04,.80);
     }
-    if(s.name)ink(ctx,5,258,s.name,"17px","#77513a");
+    if(s.name&&key!=="chapter-wait")ink(ctx,5,258,s.name,"17px","#77513a");
     ctx.restore();
     ctx.save();ctx.transform(1,-.017,.009,1,333,0);
     // Keep the body inside the right leaf even when the last sentence continues.
-    const maxLines=8;
+    const maxLines=waitingChoice?5:8;
     prose.slice(0,maxLines).forEach((line,i)=>{
       const excerpt=i===maxLines-1&&prose.length>maxLines?line.replace(/[，。；、：]$/u,"")+"…":line;
       ink(ctx,4,56+29*i,excerpt,"23px","#443022");
@@ -208,8 +211,7 @@
     const zoom=onPaper?1:1+.075*v,drift=(onPaper||info.reducedMotion||info.paused)?0:Math.sin(t*.3)*.6;
     backdrop(path,(onPaper?0:direction*v*10)+drift,zoom);
     if(!canPaint(path)){
-      paperBacking(ctx);
-      drawLeaf(info,s,art,key);
+      waitingPage(info,s,art,key);
       return;
     }
     if(key==="story-frames/frame-039"){
@@ -224,5 +226,9 @@
     }
     if(onPaper)drawLeaf(info,s,art,key);
   }
-  globalThis.EventInserts=Object.freeze({resolve,draw,placeLife});
+  function waitingPage(info,s,art,key="chapter-wait"){
+    paperBacking(art.ctx);
+    drawLeaf(info,s,art,key);
+  }
+  globalThis.EventInserts=Object.freeze({resolve,draw,placeLife,waitingPage});
 })();
