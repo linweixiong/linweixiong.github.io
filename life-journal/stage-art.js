@@ -53,7 +53,11 @@
     let visible=!document.hidden,onscreen=true,needsFrame=true;
     const reduced=Boolean(info.reducedMotion), watched=new Set();
     const recent=info.originOption||"";
+    let childStill=paused;
     const art={ctx,backdrop,resource,canPaint:key=>ready(resource(key)),box,polygon,line,ellipse,shade,sheet,wisps,openBook,prop};
+    const childhoodShot=view=>country==="NGA"&&globalThis.NgaChildArt&&globalThis.NgaChildDirection?.shot(s,view);
+    const ngaChild=childhoodShot(info);
+    const ngaResult=info.responseView&&childhoodShot(info.responseView);
     const moment=globalThis.WorldMotion?.shot(info);
     const momentResult=moment && info.responseView && WorldMotion.shot({...info,...info.responseView,state:s});
     const stories=moment ? [moment,momentResult].filter(Boolean) : [];
@@ -318,6 +322,19 @@
     function draw(){
       needsFrame=false;const v=active?smooth(elapsed/1.05):0;
       ctx.clearRect(0,0,W,H);
+      const playerShot=active&&info.responseView?ngaResult:ngaChild;
+      if(playerShot){
+        const shot=active==="__bird"||active==="__bell"?{...playerShot,toy:active}:playerShot;
+        if(canvas.dataset){
+          canvas.dataset.shot="nga-child";
+          canvas.dataset.stageFrame=shot.beat+"/"+shot.action;
+          canvas.dataset.paper="false";
+        }
+        ctx.save();
+        NgaChildArt.draw(ctx,shot,active?elapsed:clock,reduced||childStill,art);
+        ctx.restore();
+        return;
+      }
       if(moment){
         const shot=active&&momentResult?momentResult:moment,still=reduced||paused;
         const time=active?elapsed:clock;
@@ -409,8 +426,8 @@
     observer?.observe(canvas);document.addEventListener("visibilitychange",sync);
     draw();schedule();
     return {
-      act(id){if(dead)return;active=id;elapsed=(reduced||paused)?1.1:0;momentOrigin=null;momentDone=false;needsFrame=true;draw();schedule();},
-      setPaused(value){if(paused===Boolean(value))return;paused=Boolean(value);last=null;needsFrame=true;schedule();},
+      act(id){if(dead)return;active=id;childStill=paused;elapsed=(reduced||paused)?1.1:0;momentOrigin=null;momentDone=false;needsFrame=true;draw();schedule();},
+      setPaused(value){if(paused===Boolean(value))return;paused=Boolean(value);if(!paused)childStill=false;last=null;needsFrame=true;schedule();},
       destroy(){dead=true;if(request)cancelAnimationFrame(request);observer?.disconnect();document.removeEventListener("visibilitychange",sync);for(const img of watched)img.removeEventListener("load",loaded);}
     };
   }

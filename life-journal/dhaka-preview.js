@@ -58,6 +58,11 @@
     '<a href="?chapter=world">各国故事</a><a href="./">返回《忽然而已》</a></nav></section>';
   main.querySelector(".chapter-place").textContent=locationLabel(chapter);
   main.querySelector("#chapter-title").textContent=chapter.title;
+  if(chapter.key==="nga"){
+    const childhood=document.createElement("a");
+    childhood.href="?chapter=nga-childhood";childhood.textContent="从出生看阿米娜的童年";
+    main.querySelector(".chapter-tools").prepend(childhood);
+  }
 
   const reader = main.querySelector(".chapter-reader");
   const host = document.getElementById("chapter-scene");

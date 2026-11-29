@@ -32,7 +32,8 @@
     const pager=el.querySelector('.stage-pages');
     let current=model,art=null,stopSound=null,timer=0,preview=false,active=true,playing=null,group=0,isPaused=paused;
     function copy(m,text){
-      const value=text||m.caption||m.eventTitle||'';
+      const acted=canvas.dataset.shot==='nga-child'&&window.NgaChildDirection?.shot(state,m);
+      const value=acted?.caption||text||m.caption||m.eventTitle||'';
       caption.textContent=window.LifeDesk.moneyText(state,value);
       let name=({choice:'点道具做选择',cradle:'最初的日子',scene:'此刻',response:'你的选择',echo:'往事回响',farewell:'告别'})[m.mode]||'此刻';
       if(state.region==='IND'&&window.IndiaStage&&!window.EventInserts?.placeLife(m)&&(m.mode==='choice'||m.mode==='scene')){
@@ -46,7 +47,8 @@
       const paper=canvas.dataset.paper==='true';
       el.dataset.paper=String(paper);
       const ref=window.CountryStories?.references.get(m.sourceKey);
-      transcript.hidden=m.mode==='choice'||!(ref||m.detail&&(paper||m.detail!==value));
+      const enacted=canvas.dataset.shot==='nga-child';
+      transcript.hidden=(!enacted&&m.mode==='choice')||!(ref||m.detail&&(enacted||paper||m.detail!==value));
       transcript.querySelector('summary').textContent=paper?'读完整手记':'这一幕的原文';
       const body=transcript.querySelector('div');
       body.replaceChildren();
@@ -70,7 +72,8 @@
       if(window.LifeStageArt)art=window.LifeStageArt.mount(canvas,config);
       else{art=null;canvas.getContext("2d")?.clearRect(0,0,canvas.width,canvas.height);}
       const pos=window.LifeStageArt?.points(list.length,config)||list.map((_,i)=>({x:list.length===1?.5:.18+.64*i/(list.length-1),y:.65}));
-      const paperControls=canvas.dataset.paper==='true'||window.EventInserts?.placeLife(m);
+      const enacted=canvas.dataset.shot==='nga-child';
+      const paperControls=enacted||canvas.dataset.paper==='true'||window.EventInserts?.placeLife(m);
       if(paperControls)canvas.parentElement.after(pins);
       else canvas.after(pins);
       pins.classList.toggle('paper-actions',Boolean(paperControls));
@@ -80,7 +83,7 @@
       pins.classList.toggle('dhaka-door-pins', m.mode==='choice' && m.cardId==='local-BGD-bd-dhaka-door-panel');
       pins.classList.toggle('world-choice-pins',m.mode==='choice'&&!!window.WorldChapters?.beat(m));
       pins.innerHTML=interactive?list.map((item,i)=>{
-        if(canvas.dataset.paper==='true'&&item.id==='__page')return '';
+        if((enacted||canvas.dataset.paper==='true')&&item.id==='__page')return '';
         const o=s.pending?.options.find(o=>o.id===item.id);
         const label=window.LifeDesk.moneyText(s,item.label);
         const shift=nursery?'--label-shift:'+((.85-pos[i].y)*50)+'cqw;':'';

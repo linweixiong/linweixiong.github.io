@@ -4,7 +4,7 @@
   const chapterParam = new URLSearchParams(location.search).get("chapter");
   if (chapterParam) {
     const loader = document.createElement("script");
-    loader.src = "./dhaka-preview.js?v=20261129-local-pages";
+    loader.src = chapterParam==="nga-childhood" ? "./nga-child-preview.js?v=20261129-actors" : "./dhaka-preview.js?v=20261129-actors";
     loader.onerror = () => {
       const main = document.getElementById("main");
       main.innerHTML = '<p>片段载入中断。<a href="?chapter=world">打开故事目录</a> · <a href="./">返回游戏</a></p>';
@@ -318,12 +318,17 @@
   }
   function clockReason() {
     if (state.ended) return "人生已结束";
+    if (watchingChildhood()) return clock.paused ? "已暂停" : "正在看选择的结果";
     if (state.pending) return state.pending.type === "reflection" ? "等待你的反思" : "等待抉择";
     if (state.age === 19 && state.report && !clock.reportRead) return "等待读完账本";
     if (needsReflection(state)) return "等你写下反思";
     if (stageController?.reviewing) return "回看中 · 计时暂停";
     if (writingNote()) return "书写中 · 计时暂停";
     return clock.paused ? "已暂停" : "时间流动中";
+  }
+  function watchingChildhood() {
+    return stageReceipt?.childhood && stageReceipt.after===state && !stageReceipt.done &&
+      (stageReceipt.held || !stageReceipt.until || performance.now()<stageReceipt.until);
   }
   function writingNote() {
     return document.activeElement?.matches("#reflectionNote, .desk-note textarea");
@@ -492,7 +497,7 @@
         !stageReceipt.held && stageReceipt.until && performance.now()>=stageReceipt.until)) stageReceipt=null;
     if(stageReceipt && !stageReceipt.until){
       const illustrated=stageReceipt.model.cardId==="local-BGD-bd-dhaka-door-panel"||window.WorldChapters?.beat(stageReceipt.model);
-      const duration=illustrated?4200:1450;
+      const duration=stageReceipt.childhood?5200:illustrated?4200:1450;
       stageReceipt.until=performance.now()+duration;
     }
     if (stageEl) stageController=stage.mount(stageEl,{state,model:stageModel(state),paused:clock.started&&clock.paused,onChoice:commitChoice,onAction:stageAction,onReview:paint,receipt:stageReceipt});
@@ -682,7 +687,11 @@
     const saved=operate(draft=>{
       const next=api.choose(draft,id);
       const event=next.log.slice(before.log.length).findLast(e=>e.kind==="choice");
-      if(event) stageReceipt={state:before,model,id,event,after:next,result:stage.describe(next,{event}),until:0};
+      if(event){
+        const result=stage.describe(next,{event});
+        const childhood=before.region==="NGA" && Boolean(window.NgaChildDirection?.shot(next,result));
+        stageReceipt={state:before,model,id,event,after:next,result,childhood,until:0};
+      }
       return next;
     },previous,null,{},true);
     if(!saved)stageReceipt=null;
@@ -695,7 +704,7 @@
   }
   function pulse(dt) {
     if (setup || !state || !clock.started || state.ended || writingNote() || dialog.open || document.querySelector("dialog[open]")) return;
-    if (clock.paused || state.pending || needsReflection(state) || stageController?.reviewing) return;
+    if (clock.paused || state.pending || needsReflection(state) || stageController?.reviewing || watchingChildhood()) return;
     if (state.age === 19 && state.report && !clock.reportRead) return;
     const duration = yearSeconds(state) * 1000;
     const fraction = clock.fraction + dt * clock.speed / duration;
