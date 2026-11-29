@@ -1,21 +1,63 @@
 /* A playable excerpt from a recorded life. Only the choice in this chapter is interactive. */
 (() => {
   "use strict";
-  const cardId = "local-BGD-bd-dhaka-door-panel";
-  const sourceKey = "BGD/bd-dhaka-panel";
   const main = document.getElementById("main");
   const style = document.createElement("link");
   style.rel = "stylesheet";
-  style.href = "./dhaka-preview.css?v=20261128-dhaka";
+  style.href = "./dhaka-preview.css?v=20261128-world";
   document.head.append(style);
-  document.title = "画反了的门闩 · 忽然而已";
+  const dhaka = {key:"dhaka",iso:"BGD",title:"画反了的门闩",place:"达卡",cardId:"local-BGD-bd-dhaka-door-panel",sourceKey:"BGD/bd-dhaka-panel"};
+  const catalog = [...(window.WorldChapters?.all || []),dhaka];
+  const countries = {CHN:"中国", FRA:"法国", EGY:"埃及", BRA:"巴西", IDN:"印度尼西亚", NGA:"尼日利亚", PAK:"巴基斯坦", JPN:"日本", DEU:"德国", MEX:"墨西哥", IND:"印度", BGD:"孟加拉国"};
+  const requested = new URLSearchParams(location.search).get("chapter")?.toLowerCase();
+  const chapter = catalog.find(row=>row.key===(requested==="bgd"?"dhaka":requested));
+  const locationLabel = row => row.place.startsWith(countries[row.iso]) ? row.place : countries[row.iso]+" · "+row.place;
   document.querySelector('[data-action="help"]').hidden = true;
+  if (!chapter) {
+    document.title = "各国故事 · 忽然而已";
+    main.innerHTML = '<section class="world-library"><header><div><p>忽然而已</p><h1>各国故事</h1></div><a href="./">返回完整人生</a></header><p class="library-note">从一段童年往事开始，看看那次选择在多年后留下了什么。片段可以重玩，你的人生存档会保留。</p><div class="library-grid"></div></section>';
+    const grid = main.querySelector(".library-grid");
+    const order = ["idn","pak","chn","fra","egy","bra","nga","jpn","deu","mex","ind-tamil","ind-punjab","dhaka"];
+    for (const key of order) {
+      const row = catalog.find(item=>item.key===key);
+      if (!row) continue;
+      const link = document.createElement("a");
+      link.className = "library-card";
+      link.href = "?chapter="+row.key;
+      const image = document.createElement("img");
+      image.alt = "";
+      image.width = 600;
+      image.height = 300;
+      image.loading = grid.childElementCount<2?"eager":"lazy";
+      image.decoding = "async";
+      if(row===dhaka)image.src="./assets/bangladesh-door/studio-girl.webp";
+      else{
+        const view={state:{sex:WorldSampleCast[row.key]},mode:"event",sourceKey:row.sourceKey,eventId:WorldChapters.eventId(row.sourceKey,"intro")};
+        image.src="./assets/"+WorldMotion.shot(view).final+".webp";
+      }
+      const place = document.createElement("span"), title=document.createElement("h2");
+      place.textContent = locationLabel(row);
+      title.textContent = row.title;
+      link.append(image,place,title);
+      grid.append(link);
+    }
+    const report=document.createElement("a");
+    report.className="library-report";report.href="./chapter-report.html";
+    report.textContent="查看各国故事测试报告";
+    grid.after(report);
+    return;
+  }
+  const isDhaka = chapter===dhaka;
+  const {cardId,sourceKey}=chapter;
+  document.title = chapter.title+" · 忽然而已";
   main.innerHTML = '<section class="chapter-reader" aria-labelledby="chapter-title">' +
-    '<p class="chapter-place">孟加拉国 · 达卡</p><h1 id="chapter-title">画反了的门闩</h1>' +
+    '<p class="chapter-place"></p><h1 id="chapter-title"></h1>' +
     '<p id="chapter-age" aria-live="polite">正在打开片段…</p>' +
     '<div id="chapter-scene"></div><div class="chapter-steps"></div>' +
     '<nav class="chapter-tools" aria-label="片段设置"><button type="button" class="text-btn" id="chapter-subtitles" aria-pressed="false">隐藏字幕</button>' +
-    '<a href="./">返回《忽然而已》</a></nav></section>';
+    '<a href="?chapter=world">各国故事</a><a href="./">返回《忽然而已》</a></nav></section>';
+  main.querySelector(".chapter-place").textContent=locationLabel(chapter);
+  main.querySelector("#chapter-title").textContent=chapter.title;
 
   const reader = main.querySelector(".chapter-reader");
   const host = document.getElementById("chapter-scene");
@@ -37,12 +79,13 @@
   }
 
   async function open() {
-    const response = await fetch("./assets/dhaka-chapter.json?v=20261128-dhaka");
+    const url = isDhaka?"./assets/dhaka-chapter.json?v=20261128-dhaka":"./assets/world-chapters/"+chapter.key+".json?v=20261128-world";
+    const response = await fetch(url);
     if (!response.ok) throw Error("chapter");
     const sample = await response.json();
     const start = sample.atChoice;
     if (!Life.valid(start) || start.pending?.id !== cardId) throw Error("sample");
-    const intro = start.log.find(event => event.sourceKey === sourceKey && event.kind === "event");
+    const intro = sample.intro || start.log.find(event => event.sourceKey === sourceKey && event.kind === "event");
     if (!intro) throw Error("intro");
     let mounted, after, selected;
     function show(phase) {
@@ -66,8 +109,9 @@
       if (!choice) {
         model.items = [];
       }
-      age.textContent = (event?.age ?? state.age) + "岁 · " +
-        ({intro:"回家",choice:"搬家前",result:"画车尾板",echo:"两年后",adult:"长大以后"})[phase];
+      const phaseLabel = isDhaka?({intro:"回家",choice:"搬家前",result:"画车尾板",echo:"两年后",adult:"长大以后"})[phase]
+        :({intro:"小时候",choice:"轮到你选择",result:"那一天",echo:"后来",adult:"多年以后"})[phase];
+      age.textContent = (event?.age ?? state.age) + "岁 · " + phaseLabel;
       host.innerHTML = LifeStageView.frame();
       const frame = host.firstElementChild;
       if (choice) {
@@ -88,11 +132,11 @@
         },
         onReview() {}, onAction() {return false;}
       });
-      if (phase === "intro") step("到搬家那天", () => show("choice"), true);
-      if (phase === "result") step("去两年后", () => show("echo"), true);
-      if (phase === "echo") step("去十八岁", () => show("adult"), true);
+      if (phase === "intro") step(isDhaka?"到搬家那天":"继续", () => show("choice"), true);
+      if (phase === "result") step(isDhaka?"去两年后":"继续", () => show("echo"), true);
+      if (phase === "echo") step(isDhaka?"去十八岁":"继续", () => show("adult"), true);
       if (["result","echo","adult"].includes(phase)) step("再选一次", () => show("choice"), phase === "adult");
-      if (phase === "adult") step("从八岁重看", () => show("intro"));
+      if (phase === "adult") step(isDhaka?"从八岁重看":"从头重看", () => show("intro"));
       if (phase !== "intro") frame.focus({preventScroll:true});
     }
     show("intro");

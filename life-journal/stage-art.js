@@ -4,6 +4,8 @@
   const W=600,H=300, assetRoot="./assets/life-stage/", images=new Map();
   const motifs=["bird","bell","hand","chair","ball","wheel","boat","book","pencil","bag","bowl","key","ticket","clock","tool","leaf","letter","cloth","lamp","coin"];
   function points(n,info) {
+    if(n===2 && globalThis.WorldChapters?.beat(info)?.phase==="choice")
+      return [{x:.25,y:.85},{x:.75,y:.85}];
     if(n===2&&info?.state?.region==="BGD"){
       const placed=globalThis.BangladeshDoorArt?.points?.(info);
       if(placed?.length===n)return placed;
@@ -51,13 +53,18 @@
     const reduced=Boolean(info.reducedMotion), watched=new Set();
     const recent=info.originOption||"";
     const art={ctx,backdrop,resource,canPaint:key=>ready(resource(key)),box,polygon,line,ellipse,shade,sheet,wisps,openBook,prop};
+    const moment=globalThis.WorldMotion?.shot(info);
+    const momentResult=moment && info.responseView && WorldMotion.shot({...info,...info.responseView,state:s});
+    const stories=moment ? [moment,momentResult].filter(Boolean) : [];
+    let momentOrigin=null,momentWasStill=false,momentDone=false,momentWaiting=false;
     const doorArt=country==="BGD"&&globalThis.BangladeshDoorArt;
     const door=doorArt?.shot?.(info);
     const doorResult=door&&info.responseView&&doorArt.shot({...info,...info.responseView,state:s});
-    const india=country==="IND"&&globalThis.IndiaStage?.create(s,info,art);
-    const childhood=!door&&!india&&!baby&&!toy&&globalThis.ChildhoodArt?.create(s,info,art);
+    const india=!moment&&country==="IND"&&globalThis.IndiaStage?.create(s,info,art);
+    const childhood=!moment&&!door&&!india&&!baby&&!toy&&globalThis.ChildhoodArt?.create(s,info,art);
     const inserts=new Map();
     if(canvas.dataset){delete canvas.dataset.stageAsset;delete canvas.dataset.stagePainted;delete canvas.dataset.stageFrame;}
+    for (const story of stories) for (const key of (reduced ? [story.final] : story.frames)) resource(key);
     if(door){
       const shots=[door,doorResult].filter(Boolean);
       const keys=shots.flatMap(shot=>reduced?[...shot.still,...shot.nextStill]:shot.preload);
@@ -310,6 +317,30 @@
     function draw(){
       needsFrame=false;const v=active?smooth(elapsed/1.05):0;
       ctx.clearRect(0,0,W,H);
+      if(moment){
+        const shot=active&&momentResult?momentResult:moment,still=reduced||paused;
+        const time=active?elapsed:clock;
+        const frames=still?[shot.final]:shot.frames;
+        const loaded=frames.every(key=>ready(resource(key)));
+        momentWaiting=!loaded;
+        if(canvas.dataset)canvas.dataset.shot="world-moment";
+        if(!loaded){
+          if(canvas.dataset){canvas.dataset.stageAsset="./assets/"+shot.final+".webp";delete canvas.dataset.stageFrame;delete canvas.dataset.stagePainted;}
+          ctx.fillStyle="#232139";ctx.fillRect(0,0,W,H);
+          momentOrigin=null;
+          return;
+        }
+        if(momentOrigin===null||momentWasStill!==still)momentOrigin=time;
+        momentWasStill=still;
+        const visible=WorldMotion.paint(ctx,shot,Math.max(0,time-momentOrigin),still,resource);
+        momentDone=still || time-momentOrigin>=WorldMotion.duration+(shot.frames.length-1)*.72;
+        if(canvas.dataset){
+          canvas.dataset.stageFrame=visible;
+          canvas.dataset.stageAsset="./assets/"+visible+".webp";
+          canvas.dataset.stagePainted=canvas.dataset.stageAsset;
+        }
+        return;
+      }
       if(door){
         const shot=active&&doorResult?doorResult:door;
         if(canvas.dataset)canvas.dataset.shot="bangladesh-door";
@@ -358,7 +389,7 @@
         clock+=dt;if(active)elapsed+=dt;needsFrame=true;last=now;
       }
       if(needsFrame)draw();
-      if(!reduced&&!paused)schedule();
+      if(!reduced&&!paused && !(moment&&(momentDone||momentWaiting)))schedule();
     }
     function sync(){visible=!document.hidden;last=null;if(visible)schedule();else if(request){cancelAnimationFrame(request);request=0}}
     const observer=typeof IntersectionObserver==="function"?new IntersectionObserver(entries=>{
@@ -367,8 +398,8 @@
     observer?.observe(canvas);document.addEventListener("visibilitychange",sync);
     draw();schedule();
     return {
-      act(id){if(dead)return;active=id;elapsed=(reduced||paused)?1.1:0;needsFrame=true;draw();schedule();},
-      setPaused(value){if(paused===Boolean(value))return;paused=Boolean(value);last=null;schedule();},
+      act(id){if(dead)return;active=id;elapsed=(reduced||paused)?1.1:0;momentOrigin=null;momentDone=false;needsFrame=true;draw();schedule();},
+      setPaused(value){if(paused===Boolean(value))return;paused=Boolean(value);last=null;needsFrame=true;schedule();},
       destroy(){dead=true;if(request)cancelAnimationFrame(request);observer?.disconnect();document.removeEventListener("visibilitychange",sync);for(const img of watched)img.removeEventListener("load",loaded);}
     };
   }

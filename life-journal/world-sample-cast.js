@@ -1,0 +1,1 @@
+globalThis.WorldSampleCast={"chn":"female","fra":"male","egy":"male","bra":"female","idn":"male","nga":"male","pak":"male","jpn":"female","deu":"female","mex":"female","ind-tamil":"male","ind-punjab":"male"};

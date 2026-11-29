@@ -836,7 +836,7 @@
     return Object.entries(item.requires).every(([key,value]) => owns(context,key) &&
       (Array.isArray(value) ? value.includes(context[key]) : value === context[key]));
   }
-  function decision(s) {
+  function scheduledDecision(s) {
     const base = cardAt(s);
     if (base?.id === "route" && root.CountryStories?.active(s)) {
       const plan = s.decisions["local-EGY-secondary-path"];
@@ -880,6 +880,9 @@
       ...(c.id.startsWith("thread-") && c.tone ? {tone:c.tone} : {}),
       options:c.options.map(({id,label,note,effects,follow,outcome}) =>
         ({id,label,note:regional(s)?moneyText(s,note):note,effects:effects || {},...(follow ? {follow} : {}),...(outcome ? {outcome} : {})}))};
+  }
+  function decision(s){
+    return scheduledDecision(s)||root.WorldChapters?.choice(s);
   }
   function originFor(region,birthYear) {
     const world = root.LifeWorld;
@@ -967,6 +970,10 @@
         (input.version !== 2 || input.dhakaWorkshop === 1) && root.LifeWorld?.hash(seed,300)%8 === 3 &&
         root.LifeWorld.hash(seed,7741)%3 === 0) s.dhakaWorkshop = 1;
     const setting = root.LifeWorld?.storySetting(s);
+    if(root.WorldChapters && (input.version!==2 || input.worldChapter)){
+      const key=root.WorldChapters.forBirth(s);
+      if(key && (input.version!==2 || input.worldChapter===key))s.worldChapter=key;
+    }
     const newBirths = {
       saitama:"你在埼玉县出生。家人练习了几次怎样托住你的头，又把写着你名字的纸翻出来，看着你轻轻念了一遍。",
       nrw:"你在北莱茵-威斯特法伦州出生。窗外雨下了一阵，等在门口的人把湿外套脱下来，空出两只手，才敢接过你。",
@@ -1024,7 +1031,8 @@
     const personal=selected.map((row,i) => ({at:(i ? 65 + draw(s.seed,54,s.age) % 21 : 20 + draw(s.seed,53,s.age) % 21) / 100,
       title:row.title,text:row.text,kind:row.kind || "event",...(row.sourceKey ? {sourceKey:row.sourceKey} : {}),
       ...(row.sourceKey && row.id ? {id:row.id} : {})}));
-    return personal.concat(globalThis.LifeWorld?.worldScenes?.(s)||[]).sort((a,b)=>a.at-b.at);
+    const memory=root.WorldChapters?.scene(s);
+    return personal.concat(globalThis.LifeWorld?.worldScenes?.(s)||[],memory?[memory]:[]).sort((a,b)=>a.at-b.at);
   }
   function yearScenes(s) {
     return s && !s.ended && s.version === 2 ? s.scenes.map(row => ({...row})) : [];
@@ -1281,7 +1289,8 @@
       const cashDelta = s.cash-beforeCash;
       s.transactions.push({age:s.age,label:selected.label,kind:s.savings!==beforeSavings ? "transfer" : cashDelta<0 ? "expense" : "income",cashDelta});
     }
-    log(s,selected.label,outcome,"choice",true,card.sourceKey,thread);
+    const chapterEvent=root.WorldChapters?.eventId(card.sourceKey,id);
+    log(s,selected.label,outcome,"choice",true,card.sourceKey,chapterEvent?{id:chapterEvent}:thread);
     fact(s,card.category || "personal",selected.label,outcome);
     if (selected.follow) {
       const {after,title,text,id:followId} = selected.follow;
@@ -1289,7 +1298,10 @@
         ...(followId ? {id:followId} : {}),
         ...(thread ? {...thread,threadKey:card.id+"-echo"} : {})});
     }
-    s.pending = null;
+    // The family memory can share a birthday with a school or work choice.
+    // Its own card follows the scheduled card, keeping both decisions manual.
+    s.pending = publicCard(root.WorldChapters?.choice(s),s);
+    if(s.pending)log(s,s.pending.title,s.pending.text,"decision",false,s.pending.sourceKey);
     return true;
   }
   function focusInside(s,id) {

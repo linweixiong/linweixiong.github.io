@@ -263,6 +263,10 @@
     }
     if(s.age===0)return cradle();
     const year=(s.log||[]).filter(row=>row.age===s.age && row.kind!=="decision");
+    if(s.worldChapter && Number.isFinite(context?.fraction)){
+      const memory=year.find(e=>e.kind==="echo" && root.WorldChapters?.bySource(e.sourceKey));
+      if(memory)return logView(s,memory);
+    }
     // The age-eleven school choice has its own receipt. Show the family's return
     // to the painted door in the following quiet interval, before the next scene.
     if(s.region==="BGD" && s.age===11 && Number.isFinite(context?.fraction)){
@@ -278,6 +282,15 @@
   }
   function describe(s,context={}){
     const view=describeBase(s,context);
+    const moment=root.WorldChapters?.beat(view);
+    if(moment){
+      const {chapter,phase}=moment;
+      const result={...view,caption:chapter.story[phase].caption};
+      if(phase==="a"||phase==="b"||phase==="aEcho"||phase==="bEcho"){
+        result.originCard=chapter.cardId;result.originOption=phase[0];result.originAction=chapter.story[phase[0]].label;
+      }
+      return result;
+    }
     if(s?.region==="BGD"&&view.sourceKey==="BGD/bd-dhaka-panel"&&view.mode!=="choice"){
       const dialogue=view.detail?.match(/「[^」]+」/u)?.[0];
       const action=view.detail?.match(/[^。！？]+[。！？]$/u)?.[0];

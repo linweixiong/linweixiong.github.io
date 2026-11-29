@@ -22,7 +22,7 @@
   }
   function frame(){
     return '<figure class="stage-frame" tabindex="-1"><div class="stage-window"><canvas id="lifeScene" width="600" height="300" role="img" aria-label="人生场景"></canvas>'+
-      '<div class="stage-pins"></div></div><div class="stage-pages" hidden><button type="button" data-stage-page="-1">上一组道具</button><span></span><button type="button" data-stage-page="1">下一组道具</button></div><figcaption><div class="stage-speaker"><i aria-hidden="true"></i><span></span></div>'+
+      '<div class="stage-pins"></div></div><div class="world-sound" hidden></div><div class="stage-pages" hidden><button type="button" data-stage-page="-1">上一组道具</button><span></span><button type="button" data-stage-page="1">下一组道具</button></div><figcaption><div class="stage-speaker"><i aria-hidden="true"></i><span></span></div>'+
       '<p class="stage-caption" aria-live="polite"></p><button type="button" class="text-btn stage-return" hidden>返回眼前场景</button>'+
       '<details class="stage-transcript" hidden><summary>这一幕的原文</summary><div></div></details></figcaption></figure>';
   }
@@ -30,7 +30,7 @@
     const canvas=el.querySelector('canvas'),pins=el.querySelector('.stage-pins'),caption=el.querySelector('.stage-caption');
     const speaker=el.querySelector('.stage-speaker span'),back=el.querySelector('.stage-return'),transcript=el.querySelector('.stage-transcript');
     const pager=el.querySelector('.stage-pages');
-    let current=model,art=null,timer=0,preview=false,active=true,playing=null,group=0,isPaused=paused;
+    let current=model,art=null,stopSound=null,timer=0,preview=false,active=true,playing=null,group=0,isPaused=paused;
     function copy(m,text){
       const value=text||m.caption||m.eventTitle||'';
       caption.textContent=window.LifeDesk.moneyText(state,value);
@@ -50,6 +50,8 @@
     }
     function draw(s,m,interactive=true){
       art?.destroy?.();
+      stopSound?.();
+      stopSound=window.WorldSound?.bind(el.querySelector('.world-sound'),m.responseView||m);
       // Keep touch targets separate even when a job card has many options.
       // The complete list, including disabled options, remains beside the scene.
       const all=m.items||[],groups=Math.max(1,Math.ceil(all.length/4));
@@ -67,6 +69,7 @@
       const nursery=m.mode==='cradle'&&s.region==='IND'&&list[0]?.id==='__bird'&&list[1]?.id==='__bell';
       pins.classList.toggle('india-nursery-pins',nursery);
       pins.classList.toggle('dhaka-door-pins', m.mode==='choice' && m.cardId==='local-BGD-bd-dhaka-door-panel');
+      pins.classList.toggle('world-choice-pins',m.mode==='choice'&&!!window.WorldChapters?.beat(m));
       pins.innerHTML=interactive?list.map((item,i)=>{
         const o=s.pending?.options.find(o=>o.id===item.id);
         const label=window.LifeDesk.moneyText(s,item.label);
@@ -133,7 +136,7 @@
       setPaused(value){if(isPaused===value)return;isPaused=value;art?.setPaused?.(value);timeResponse();},
       update(next){current=next;if(!playing&&!preview)live();},
       preview(m,age){clearTimeout(timer);if(playing)playing.done=true;playing=null;preview=true;back.hidden=false;back.textContent='返回眼前场景';draw(state,{...m,eventAge:age},false);copy(m);onReview();},
-      destroy(){active=false;clearTimeout(timer);art?.destroy?.();el.removeEventListener('click',click);motion.removeEventListener('change',changeMotion);}
+      destroy(){active=false;clearTimeout(timer);art?.destroy?.();stopSound?.();el.removeEventListener('click',click);motion.removeEventListener('change',changeMotion);}
     };
   }
   globalThis.LifeStageView=Object.freeze({describe,frame,mount});

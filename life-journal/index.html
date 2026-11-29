@@ -11,7 +11,7 @@
   <link rel="preload" as="font" type="font/woff2" href="./assets/fusion-hans.woff2" crossorigin>
   <link rel="stylesheet" href="./night-base.css?v=20261127-night">
   <link rel="stylesheet" href="./night-game.css?v=20261127-stories">
-  <link rel="stylesheet" href="./stage.css?v=20261128-dhaka">
+  <link rel="stylesheet" href="./stage.css?v=20261128-world">
 </head>
 <body>
   <a class="skip" href="#main">跳到正文</a>
@@ -34,7 +34,7 @@
   <div class="notice" id="notice" role="status" hidden></div>
   <main id="main" tabindex="-1"></main>
   <button type="button" id="miniClock" class="mini-clock" data-action="timeTop" title="返回人生时钟" hidden></button>
-  <footer class="foot"><span>忽然而已</span><a href="./world-sources.html" target="_blank" rel="noopener">人口数据与故事背景</a></footer>
+  <footer class="foot"><span>忽然而已</span><a href="?chapter=world">各国故事</a><a href="./world-sources.html" target="_blank" rel="noopener">人口数据与故事背景</a></footer>
   <dialog id="dialog" aria-labelledby="dialogTitle"><div class="dialog-inner"><h2 id="dialogTitle"></h2><p id="dialogText"></p><a id="dialogSources" href="./world-sources.html" target="_blank" rel="noopener" hidden>查看世界人口资料来源</a><div class="dialog-actions"><button class="secondary" type="button" id="dialogCancel">返回</button><button class="primary" type="button" id="dialogOk">确定</button></div></div></dialog>
   <noscript>请启用浏览器 JavaScript，以开始或继续这段人生。</noscript>
   <script src="./world-data.js"></script>
@@ -55,26 +55,34 @@
   <script src="./stories-japan.js"></script>
   <script src="./stories-germany.js"></script>
   <script src="./stories-mexico.js"></script>
+  <script src="./world-chapters.js?v=20261128-world"></script>
   <script src="./legacy-currencies.js?v=20261127-currency"></script>
   <script src="./finance.js?v=20261127-round2"></script>
-  <script src="./life-family.js?v=20261128-dhaka"></script>
+  <script src="./life-family.js?v=20261128-world"></script>
   <script src="./thread-friends.js?v=20261127-countries"></script>
   <script src="./thread-home.js"></script>
   <script src="./thread-chance.js"></script>
   <script src="./keepsakes.js?v=20261127-lived"></script>
-  <script src="./engine.js?v=20261128-dhaka"></script>
+  <script src="./engine.js?v=20261128-world"></script>
   <script src="./desk.js?v=20261127-countries"></script>
   <script src="./clock.js?v=20261127-night"></script>
   <script src="./preferences.js?v=20261127-night"></script>
-  <script src="./stage-stories.js?v=20261128-dhaka"></script>
+  <script src="./stage-stories.js?v=20261128-world"></script>
   <script src="./story-frames.js?v=20261128-events"></script>
   <script src="./event-inserts.js?v=20261128-events"></script>
   <script src="./india-direction.js?v=20261128-events"></script>
   <script src="./india-art.js?v=20261128-events"></script>
   <script src="./childhood-art.js?v=20261128-events"></script>
   <script src="./bangladesh-art.js?v=20261128-dhaka2"></script>
-  <script src="./stage-art.js?v=20261128-dhaka2"></script>
-  <script src="./stage-view.js?v=20261128-dhaka"></script>
-  <script src="./app.js?v=20261128-dhaka"></script>
+  <script src="./world-poses.js?v=20261128-world"></script>
+  <script src="./world-sample-cast.js?v=20261129"></script>
+  <script src="./world-cast.js?v=20261128-world"></script>
+  <script src="./world-direction.js?v=20261128-world"></script>
+  <script src="./world-last-regions.js?v=20261129"></script>
+  <script src="./world-motion.js?v=20261128-world"></script>
+  <script src="./world-sound.js?v=20261128-world"></script>
+  <script src="./stage-art.js?v=20261128-world"></script>
+  <script src="./stage-view.js?v=20261128-world"></script>
+  <script src="./app.js?v=20261128-world"></script>
 </body>
 </html>

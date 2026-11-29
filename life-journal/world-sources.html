@@ -23,6 +23,8 @@ try {
 <h2 id="stories">人物故事如何使用资料</h2><p>地方事件和选择旁的「背景资料」链接说明其中的学校、工作方式、公共服务或日常习俗。人物、对话、选项和后来的回忆均为虚构。剧本按出生地和经历筛选，一些场景还要求当事人住在乡村或从事相应的工作。「现在」模式沿用当代背景，历史模式按事发年检查有年代限制的制度，超过当前年份不预测其存续。成都、里昂另有城市专属场景。每国居民的职业、家庭、地方习俗和语言都有差异；游戏只描写一个人的一种可能经历。</p>
 <p>在成都和里昂，年轻时认识的人可能在成年后回来，记得你当年的选择。若此前没有相识，也可能在成年这次才见面。</p>
 <div id="storyReferences"></div>
+<details id="chapterReferences"><summary>各国故事的生活背景</summary><ul></ul></details>
+<details id="soundSources"><summary>片段录音与授权</summary><p>西爪哇合奏使用 Parking Sun 在万隆录下的两段昂格隆采样，按玩家的点击分别播放。原录音经 Freesound 提供，以 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> 授权。<a href="https://freesound.org/people/Parking%20Sun/sounds/74283/">a3-bandung-angklung vib F4-6</a> · <a href="https://freesound.org/people/Parking%20Sun/sounds/74286/">b4-bandung-angklung vib</a></p><p>威斯特法伦家庭磁带的笑声采用录音室音效。<a href="https://freesound.org/people/deleted_user_2104797/sounds/166141/">Laugh_male_quiet.wav · deleted_user_2104797</a> · <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a></p></details>
 <h2 id="accounts">当地货币与家庭账本</h2>
 <p>财务卡上的收入和支出为上一年的生活结算。净资产包含钱包、储蓄、基金和住房。币名和三字母代码标在卡片上。遇到「旧账折算」时，原存档用点数记账。先前九国的旧账按当地的模拟初职年薪折算，同时限制旧账中的基本年开销不超过当地人均家庭消费。其他有资料的旧出生地采用人均家庭消费基准。同一份旧账的收入、支出和资产按同一比例换算。缺少出生地或可靠基准的旧记录会标为「旧账点」。</p>
 <p>模型把当地参考年薪的 82% 作为初始成年收入基线，先前九国的学徒基线取这个数的 53%。这两个比例用于模拟劳动阶段，并非当地法定税率或真实学徒工资标准。各项换算为本币后分别四舍五入，显示合计偶尔会相差一个单位。</p>
@@ -41,8 +43,14 @@ try {
 <h2 id="history">历史年记</h2><p>历史模式中出现的世界纪事按实际发生月份记入年表，与个人的虚构经历分别展示。<a href="https://www.nasa.gov/mission/apollo-11/">阿波罗 11 号</a> · <a href="https://www.who.int/health-topics/smallpox">世界卫生组织天花史料</a> · <a href="https://www.nasa.gov/mission/expedition-1/">国际空间站首批长期乘组</a></p></main>
 <script src="./country-stories.js?v=20261127-round2"></script><script src="./stories-egypt.js"></script><script src="./stories-india-brazil.js"></script><script src="./stories-indonesia-nigeria.js"></script><script src="./stories-pakistan-bangladesh.js"></script>
 <script src="./stories-review-households.js"></script><script src="./stories-review-cities.js?v=20261127-round2"></script><script src="./stories-review-africa-indonesia.js"></script><script src="./stories-japan.js"></script><script src="./stories-germany.js"></script><script src="./stories-mexico.js"></script>
-<script>
+<script src="./world-chapters.js?v=20261128-world"></script><script>
 const labels = {EGY:"埃及", IND:"印度", BRA:"巴西", IDN:"印度尼西亚", NGA:"尼日利亚", PAK:"巴基斯坦", BGD:"孟加拉国",CHN:"中国 · 成都",FRA:"法国 · 里昂",JPN:"日本 · 埼玉县",DEU:"德国 · 北威州",MEX:"墨西哥 · 普埃布拉州"};
+for(const chapter of WorldChapters.all){
+  const ref=CountryStories.references.get(chapter.sourceKey);
+  const li=document.createElement("li"),a=document.createElement("a");
+  li.append(chapter.title+" · ");a.href=ref.url;a.textContent=ref.label;li.append(a);
+  document.querySelector("#chapterReferences ul").append(li);
+}
 for (const [iso, pack] of CountryStories.packs) {
   const section=document.createElement("details"), summary=document.createElement("summary"), list=document.createElement("ul");
   summary.textContent=labels[iso]+" · "+pack.sources.length+" 份资料";

@@ -14,6 +14,13 @@
 .stage-frame .stage-window #lifeScene {display:block;width:100%;height:100%;max-height:none;border:0;border-radius:0;
   aspect-ratio:2/1;image-rendering:pixelated;object-fit:fill}
 .stage-pins {position:absolute;inset:0;pointer-events:none}
+.title-controls .title-chapters {display:inline-flex;align-items:center;justify-content:center;text-decoration:none;color:var(--night-text);border:1px solid var(--night-line);background:#191729cc;padding:.55rem .9rem;}
+.stage-pins.world-choice-pins .stage-pin {width:46%;height:28%;min-height:44px;max-width:none;}
+.stage-pins.world-choice-pins .stage-pin span {top:auto;bottom:5px;max-width:98%;padding:4px 7px;line-height:1.25;}
+.world-sound {display:flex;align-items:center;gap:10px;flex-wrap:wrap;border-top:1px solid var(--night-line);padding:.2rem .7rem;}
+.world-sound button {min-height:44px;color:var(--night-cool);}
+.world-sound button[data-sounding] {color:var(--night-gold);}
+.sound-status {color:var(--night-muted);font-size:.8rem;}
 .stage-pins.dhaka-door-pins .stage-pin {width:30.5%;max-width:none;height:29.3%}
 .stage-pins.dhaka-door-pins .stage-pin span {top:auto;bottom:2px}
 .india-nursery-pins {container-type:inline-size}

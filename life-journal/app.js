@@ -1,12 +1,13 @@
 (() => {
   "use strict";
 
-  if (new URLSearchParams(location.search).get("chapter") === "dhaka") {
+  const chapterParam = new URLSearchParams(location.search).get("chapter");
+  if (chapterParam) {
     const loader = document.createElement("script");
-    loader.src = "./dhaka-preview.js?v=20261128-dhaka";
+    loader.src = "./dhaka-preview.js?v=20261128-world";
     loader.onerror = () => {
       const main = document.getElementById("main");
-      main.innerHTML = '<p>片段载入中断。<a href="?chapter=dhaka">重新打开</a> · <a href="./">返回游戏</a></p>';
+      main.innerHTML = '<p>片段载入中断。<a href="?chapter=world">打开故事目录</a> · <a href="./">返回游戏</a></p>';
     };
     document.body.append(loader);
     return;
@@ -130,6 +131,7 @@
       '<p class="title-kicker"><i aria-hidden="true"></i>互动人生年鉴</p><h1>忽然而已</h1>' +
       '<p class="title-description">你将随机出生在十二个国家之一。<br>每逢人生岔路，时间都会停下，等你选择。</p>' +
       '<div class="title-controls"><button type="button" class="primary birth-button" data-action="birth"><i class="dice-mark" aria-hidden="true"></i>随机出生</button>' +
+      '<a class="secondary title-chapters" href="?chapter=world">体验各国故事</a>' +
       (state ? button("resume", "返回当前人生") : "") + '</div></div></div>' +
       worldSettings() + '<div id="pastLives"></div></section>';
   }
@@ -471,7 +473,8 @@
     if (stageReceipt && (stageReceipt.after!==state || !stageEl || stageReceipt.done ||
         !stageReceipt.held && stageReceipt.until && performance.now()>=stageReceipt.until)) stageReceipt=null;
     if(stageReceipt && !stageReceipt.until){
-      const duration=stageReceipt.model.cardId==="local-BGD-bd-dhaka-door-panel"?4000:1450;
+      const illustrated=stageReceipt.model.cardId==="local-BGD-bd-dhaka-door-panel"||window.WorldChapters?.beat(stageReceipt.model);
+      const duration=illustrated?4200:1450;
       stageReceipt.until=performance.now()+duration;
     }
     if (stageEl) stageController=stage.mount(stageEl,{state,model:stageModel(state),paused:clock.started&&clock.paused,onChoice:commitChoice,onAction:stageAction,onReview:paint,receipt:stageReceipt});
