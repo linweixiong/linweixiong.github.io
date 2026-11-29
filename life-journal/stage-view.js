@@ -35,14 +35,19 @@
       const value=text||m.caption||m.eventTitle||'';
       caption.textContent=window.LifeDesk.moneyText(state,value);
       let name=({choice:'点道具做选择',cradle:'最初的日子',scene:'此刻',response:'你的选择',echo:'往事回响',farewell:'告别'})[m.mode]||'此刻';
-      if(state.region==='IND'&&window.IndiaStage&&(m.mode==='choice'||m.mode==='scene')){
+      if(state.region==='IND'&&window.IndiaStage&&!window.EventInserts?.placeLife(m)&&(m.mode==='choice'||m.mode==='scene')){
         const place=window.IndiaStage.sceneLabel(state,m);
         name=m.mode==='choice'?place+' · 画中选择':place;
       }
+      if(window.EventInserts?.placeLife(m))name=[state.origin?.country,m.mode==='choice'?'你的选择':name].filter(Boolean).join(' · ');
+      if(m.recollected)name='回想 · '+m.eventAge+'岁';
       speaker.textContent=(preview&&Number.isFinite(m.eventAge)?m.eventAge+'岁 · ':'')+name;
       el.dataset.mode=m.mode;
+      const paper=canvas.dataset.paper==='true';
+      el.dataset.paper=String(paper);
       const ref=window.CountryStories?.references.get(m.sourceKey);
-      transcript.hidden=m.mode==='choice'||!(ref||m.detail&&m.detail!==value);
+      transcript.hidden=m.mode==='choice'||!(ref||m.detail&&(paper||m.detail!==value));
+      transcript.querySelector('summary').textContent=paper?'读完整手记':'这一幕的原文';
       const body=transcript.querySelector('div');
       body.replaceChildren();
       if(m.detail){const p=document.createElement('p');p.textContent=window.LifeDesk.moneyText(state,m.detail);body.append(p);}
@@ -65,12 +70,17 @@
       if(window.LifeStageArt)art=window.LifeStageArt.mount(canvas,config);
       else{art=null;canvas.getContext("2d")?.clearRect(0,0,canvas.width,canvas.height);}
       const pos=window.LifeStageArt?.points(list.length,config)||list.map((_,i)=>({x:list.length===1?.5:.18+.64*i/(list.length-1),y:.65}));
+      const paperControls=canvas.dataset.paper==='true'||window.EventInserts?.placeLife(m);
+      if(paperControls)canvas.parentElement.after(pins);
+      else canvas.after(pins);
+      pins.classList.toggle('paper-actions',Boolean(paperControls));
       pins.dataset.count=list.length;
       const nursery=m.mode==='cradle'&&s.region==='IND'&&list[0]?.id==='__bird'&&list[1]?.id==='__bell';
       pins.classList.toggle('india-nursery-pins',nursery);
       pins.classList.toggle('dhaka-door-pins', m.mode==='choice' && m.cardId==='local-BGD-bd-dhaka-door-panel');
       pins.classList.toggle('world-choice-pins',m.mode==='choice'&&!!window.WorldChapters?.beat(m));
       pins.innerHTML=interactive?list.map((item,i)=>{
+        if(canvas.dataset.paper==='true'&&item.id==='__page')return '';
         const o=s.pending?.options.find(o=>o.id===item.id);
         const label=window.LifeDesk.moneyText(s,item.label);
         const shift=nursery?'--label-shift:'+((.85-pos[i].y)*50)+'cqw;':'';
@@ -122,7 +132,8 @@
         return;
       }
       const action=describe(state,{action:id});
-      copy(current,action.caption&&action.caption!==current.caption?action.caption:(item?.detail||item?.label));
+      if(current.openingInsert&&['__bird','__bell'].includes(id))copy(action);
+      else copy(current,action.caption&&action.caption!==current.caption?action.caption:(item?.detail||item?.label));
     }
     function changeMotion(){
       if(playing)response(playing);

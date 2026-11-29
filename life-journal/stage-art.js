@@ -35,7 +35,8 @@
     const s=info.state||{},items=info.items||[];
     const country=({chengdu:"CHN",lyon:"FRA"})[s.region]||s.region;
     const title=info.eventTitle||"",card=info.cardId||info.originCard||"";
-    const baby=info.mode==="cradle",toy=info.kind==="toy"&&(card==="make"||["那只轮子","玩具船的新航线","一起把轮子装回去","把它改成一艘船"].includes(title));
+    const placeEntry=globalThis.EventInserts?.placeLife(info);
+    const baby=info.mode==="cradle",toy=!placeEntry&&info.kind==="toy"&&(card==="make"||["那只轮子","玩具船的新航线","一起把轮子装回去","把它改成一艘船"].includes(title));
     const kitchen=country==="CHN"&&card==="local-CHN-cd-noodle-shift"&&info.kind==="kitchen";
     const light=country==="FRA"&&card==="local-FRA-ly-window-answer";
     const livedPlace=["response","choice"].includes(info.mode);
@@ -60,10 +61,10 @@
     const doorArt=country==="BGD"&&globalThis.BangladeshDoorArt;
     const door=doorArt?.shot?.(info);
     const doorResult=door&&info.responseView&&doorArt.shot({...info,...info.responseView,state:s});
-    const india=!moment&&country==="IND"&&globalThis.IndiaStage?.create(s,info,art);
-    const childhood=!moment&&!door&&!india&&!baby&&!toy&&globalThis.ChildhoodArt?.create(s,info,art);
+    const india=!placeEntry&&!moment&&country==="IND"&&globalThis.IndiaStage?.create(s,info,art);
+    const childhood=!placeEntry&&!moment&&!door&&!india&&!baby&&!toy&&globalThis.ChildhoodArt?.create(s,info,art);
     const inserts=new Map();
-    if(canvas.dataset){delete canvas.dataset.stageAsset;delete canvas.dataset.stagePainted;delete canvas.dataset.stageFrame;}
+    if(canvas.dataset){delete canvas.dataset.stageAsset;delete canvas.dataset.stagePainted;delete canvas.dataset.stageFrame;delete canvas.dataset.paper;}
     for (const story of stories) for (const key of (reduced ? [story.final] : story.frames)) resource(key);
     if(door){
       const shots=[door,doorResult].filter(Boolean);
@@ -370,14 +371,24 @@
         return;
       }
       if(childhood){childhood.draw(clock,v,active);return;}
-      if(baby)cradle(clock,v);else if(toy)workshop(clock,v);else if(kitchen)noodle(clock,v);else if(light)river(clock,v);
+      if(baby&&(!info.openingInsert||active==="__bird"||active==="__bell")){
+        if(canvas.dataset){delete canvas.dataset.paper;delete canvas.dataset.stageFrame;}
+        cradle(clock,v);
+      }else if(toy)workshop(clock,v);else if(kitchen)noodle(clock,v);else if(light)river(clock,v);
       else if(court)courtyard(clock,v);else if(closeStall||kickabout)dailyPlace(clock,v);
       else if(craft)localObjects(reduced||paused?0:clock,v);
       else {
         const moment=active&&info.responseView?info.responseView:info;
         if(!inserts.has(active))inserts.set(active,EventInserts.resolve(moment,active,s));
         const key=inserts.get(active);
-        if(canvas.dataset)canvas.dataset.shot=key.startsWith("story-frames/")?"storyboard":key==="journal"?"journal":"object";
+        if(canvas.dataset)canvas.dataset.paper=String(key==="journal"||key.startsWith("study-"));
+        if(canvas.dataset){
+          canvas.dataset.shot=key.startsWith("plate-")?"country-object":key.startsWith("story-frames/")?"storyboard":key==="journal"?"journal":"object";
+          if(key.startsWith("plate-")){
+            canvas.dataset.stageFrame=key;
+            delete canvas.dataset.stageAsset;delete canvas.dataset.stagePainted;
+          }
+        }
         EventInserts.draw(moment,s,art,clock,v,active,key);
       }
     }

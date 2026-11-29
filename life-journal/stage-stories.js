@@ -170,7 +170,7 @@
     return sentence || title || "";
   }
   function pendingView(s) {
-    const c=s.pending, config=localVariant(c)||catalog.get(c.id);
+    const c=s.pending, config=root.EventInserts?.placeLife({cardId:c.id,sourceKey:c.sourceKey})?null:localVariant(c)||catalog.get(c.id);
     const detail=c.text||"",title=c.title||"";
     const items=(c.options||[]).map(o=>{
       const tuned=config?.actions[o.id];
@@ -277,6 +277,11 @@
     const echo=year.findLast(row=>row.kind==="echo"||row.threadKey?.startsWith("home-echo-"));
     const moment=year.findLast(e=>e.threadKey||e.kind==="milestone") || year.at(-1);
     if(chosen||echo||moment)return logView(s,chosen||echo||moment);
+    if(s.placeLifeVersion===1){
+      const recent=(s.log||[]).findLast(e=>e.kind!=="decision" && root.EventInserts?.placeLife({sourceKey:e.sourceKey,eventId:e.id}))||
+        (s.log||[]).find(e=>e.kind==="birth");
+      if(recent)return {...logView(s,recent),recollected:true};
+    }
     const caption=s.age<6?"今天的故事，从你身边开始。":s.age<16?"又长大了一岁。":s.age<65?"新的一年从这里开始。":"又一年了。";
     return {mode:"scene",kind:kindIn("",null,s.age),caption,detail:"",eventTitle:"",tone:null,items:[]};
   }
@@ -296,6 +301,12 @@
       const action=view.detail?.match(/[^。！？]+[。！？]$/u)?.[0];
       if(dialogue||action)return {...view,caption:dialogue?"母亲说："+dialogue:action};
     }
+    if(view.mode==="cradle"&&s?.placeLifeVersion===1&&s.region!=="IND"&&!context.action){
+      const birth=s.log?.find(e=>e.kind==="birth");
+      if(birth?.text)return {...view,openingInsert:true,caption:firstSentence(birth.text,birth.text.split(/(?<=[。！？])/u)[0]),detail:birth.text,
+        eventTitle:birth.title,eventAge:0,sourceKey:birth.sourceKey||null,eventId:birth.id||null};
+    }
+    if(root.EventInserts?.placeLife(view))return view;
     return root.IndiaLife?.active(s,view.eventAge??s?.age)?root.IndiaLife.stage(s,view,context):view;
   }
   root.StageStories=Object.freeze({describe,kinds:Object.freeze(kinds),motifs:Object.freeze(motifs)});

@@ -452,6 +452,13 @@
   }
   function storyModules(s) {
     if (s.ended || !Number.isInteger(s.storyFrom) || s.age < s.storyFrom) return [];
+    if (root.PlaceLives?.active(s)) {
+      // Complete a thread already started in a saved life; new lives start their own country's threads.
+      return [[root.LifeFriendStory,"friend-"],[root.LifeHomeStory,"home-"],[root.LifeChanceStory,"chance-"]]
+        .filter(([mod,prefix]) => mod && (s.region === "IND" && prefix === "friend-" ||
+          s.placeLifeFrom > 0 && s.log.some(e => e.age < s.placeLifeFrom && e.threadKey?.startsWith(prefix))))
+        .map(([mod]) => mod);
+    }
     return [root.LifeFriendStory, root.LifeHomeStory, root.LifeChanceStory].filter(Boolean);
   }
   function storyCard(s) {
@@ -860,6 +867,13 @@
     if (base?.id === "retireplan" && s.countrySetVersion===2 && ["JPN","DEU","MEX"].includes(s.region)) {
       base.options[0].note="退出全职工作，从明年起按这户人家预计的退休生活收入安排开销。公共养老金的领取条件另计。";
     }
+    if (root.PlaceLives?.active(s)) {
+      const mechanic = root.PlaceCrossroads.frame(s, base);
+      const local = root.CountryStories.localChoice(s,matches,draw);
+      const candidates = [mechanic, local?.sourceKey?.startsWith(root.PlaceLives.iso(s)+"/") && local,
+        root.PlaceLives.choice(s,draw), root.PlaceCrossroads.extra(s), root.PlaceCrossroads.farewell(s),root.PlaceLives.seasonChoice(s),storyCard(s)];
+      return candidates.find(c => c && !owns(s.decisions,c.id)) || null;
+    }
     if (!base || base.id === "friend" || base.id === "self") {
       const regional = root.CountryStories?.localChoice(s,matches,draw);
       if (regional) return regional;
@@ -953,6 +967,11 @@
     }
     if (root.CountryStories && input.version !== 2) s.localStoriesFrom = 0;
     else if (Number.isInteger(input.localStoriesFrom)) s.localStoriesFrom = input.localStoriesFrom;
+    if (root.PlaceLives?.packs.has(root.PlaceLives.iso(s)) && (input.version !== 2 || input.placeLifeVersion === 1)) {
+      s.placeLifeVersion = 1;
+      s.placeLifeFrom = input.version === 2 ? input.placeLifeFrom : 0;
+      if (input.version===2 && input.placePagesFrom===4) s.placePagesFrom=4;
+    }
     if (hasLocalHouseholdBudget(s)) {
       if (input.version !== 2) s.householdBudgetFrom = 0;
       else if (Number.isInteger(input.householdBudgetFrom)) s.householdBudgetFrom = input.householdBudgetFrom;
@@ -984,8 +1003,10 @@
       if (input.version !== 2) s.indiaLifeFrom = 0;
       else if (Number.isInteger(input.indiaLifeFrom)) s.indiaLifeFrom = input.indiaLifeFrom;
     }
-    const text = (root.IndiaLife?.active(s) && root.IndiaLife.birth(s)) || newBirths[setting?.id] || local(s).birth || "你在" + origin.label + "出生。有人第一次把你抱进怀里，轻轻叫着你的小名。";
-    log(s,"来到" + origin.label,text,"birth",true);
+    const opening = root.PlaceLives?.active(s) ? root.PlaceLives.scenes(s,new Set(),draw) : null;
+    const text = (root.IndiaLife?.active(s) && root.IndiaLife.birth(s)) || newBirths[setting?.id] || opening?.text || local(s).birth || "你在" + origin.label + "出生。有人第一次把你抱进怀里，轻轻叫着你的小名。";
+    log(s,"来到" + origin.label,text,"birth",true,opening && text===opening.text ? opening.sourceKey : undefined,
+      opening && text===opening.text ? {id:opening.id} : undefined);
     const descriptions = ["","家里预算很紧，需要逐项安排日常开销。","家里常得比较价格，留下一点应急钱。",
       "家里的日常开销有一定余地。","家里有一笔能应付变故的积蓄。","家里有比较充裕的积蓄。"];
     fact(s,"family","出生家庭",descriptions[quintile]);
@@ -996,6 +1017,21 @@
 
   // 先用同岁原创场景，再取地区或跨岁素材。已经写入此前年份的标题不会再次抽到。
   function makeScenes(s) {
+    if (root.PlaceLives?.active(s) || s.placePagesFrom===s.age) {
+      const seen = new Set(s.log.map(e=>e.title));
+      const chapter = root.WorldChapters?.scene(s);
+      const regional = root.CountryStories.localScene(s,seen,matches,draw);
+      const rows = [];
+      const opening = s.log[0];
+      const written = root.PlaceLives.scenes(s,seen,draw);
+      if (written && written.id !== opening.id) rows.push(written);
+      if (regional?.sourceKey?.startsWith(root.PlaceLives.iso(s)+"/")) rows.push(regional);
+      const city = local(s).events?.find(e=>e.age===s.age && !seen.has(e.title));
+      if (city && !rows.some(e=>e.title===city.title)) rows.push(city);
+      const year = rows.map((e,i)=>({...e,kind:e.kind||"event",at:(15+draw(s.seed,172+i,s.age)%11+Math.floor(68*i/rows.length))/100}));
+      const seasons=root.PlaceLives.seasonScenes(s,year.length>0||!!chapter,draw);
+      return year.concat(seasons,root.LifeWorld.worldScenes(s),chapter?[chapter]:[]).sort((a,b)=>a.at-b.at);
+    }
     const seen = new Set(s.log.filter(row => row.at != null).map(row => row.title));
     const inAge = item => s.age >= item.minAge && s.age <= item.maxAge;
     const crisis = partnershipCrisis(s);
@@ -1289,8 +1325,11 @@
       const cashDelta = s.cash-beforeCash;
       s.transactions.push({age:s.age,label:selected.label,kind:s.savings!==beforeSavings ? "transfer" : cashDelta<0 ? "expense" : "income",cashDelta});
     }
-    const chapterEvent=root.WorldChapters?.eventId(card.sourceKey,id);
+    const chapterEvent=root.WorldChapters?.eventId(card.sourceKey,id) ||
+      (root.PlaceLives?.active(s) && card.sourceKey===root.PlaceLives.key(s) ? "place-life-"+root.PlaceLives.iso(s)+"-result-"+card.id+"-"+id : null);
     log(s,selected.label,outcome,"choice",true,card.sourceKey,chapterEvent?{id:chapterEvent}:thread);
+    // A birthday decision already supplied the scene; do not replay the unresolved prompt later in this year.
+    if (card.id.startsWith("place-life-") && card.id.includes("-season-")) s.scenes=s.scenes.filter(e=>e.id!==card.id);
     fact(s,card.category || "personal",selected.label,outcome);
     if (selected.follow) {
       const {after,title,text,id:followId} = selected.follow;
@@ -1300,7 +1339,7 @@
     }
     // The family memory can share a birthday with a school or work choice.
     // Its own card follows the scheduled card, keeping both decisions manual.
-    s.pending = publicCard(root.WorldChapters?.choice(s),s);
+    s.pending = publicCard(root.PlaceLives?.active(s) ? decision(s) : root.WorldChapters?.choice(s),s);
     if(s.pending)log(s,s.pending.title,s.pending.text,"decision",false,s.pending.sourceKey);
     return true;
   }
@@ -1415,6 +1454,10 @@
   }
 
   function enableRegionalStoriesForNextYear(s) {
+    if (root.PlaceLives?.packs.has(root.PlaceLives.iso(s)) && !owns(s,"placeLifeVersion")) {
+      s.placeLifeVersion = 1;
+      s.placeLifeFrom = s.age + 1;
+    }
     if (root.IndiaLife && s.region === "IND" && s.edition === "regional-2" && !owns(s,"indiaLifeFrom")) {
       s.indiaLifeFrom = s.age + 1;
     }
@@ -1496,7 +1539,9 @@
     if (s?.version === 1) return legacy.valid(s);
     if (!s || s.version !== 2 || !Number.isInteger(s.seed) || s.seed < 0 || s.seed > 0xffffffff ||
       !Number.isInteger(s.age) || s.age < 0 || s.age > 105 || !Array.isArray(s.actions) ||
-      !["tight","steady"].includes(s.family) || (owns(s,"edition") && s.edition !== "regional-2") || (owns(s,"localStoriesFrom") &&
+      !["tight","steady"].includes(s.family) || (owns(s,"placePagesFrom") && (s.placePagesFrom!==4 || s.placeLifeVersion!==1 || s.placeLifeFrom!==5)) || (owns(s,"placeLifeVersion") &&
+        (s.placeLifeVersion!==1 || !Number.isInteger(s.placeLifeFrom) || s.placeLifeFrom<0 || s.placeLifeFrom>105)) ||
+      (owns(s,"edition") && s.edition !== "regional-2") || (owns(s,"localStoriesFrom") &&
       (!Number.isInteger(s.localStoriesFrom) || s.localStoriesFrom < 0 || s.localStoriesFrom > 105)) ||
       (owns(s,"storyFrom") && (!Number.isInteger(s.storyFrom) || s.storyFrom < 0 || s.storyFrom > 105)) ||
       (owns(s,"householdBudgetFrom") && (!Number.isInteger(s.householdBudgetFrom) || s.householdBudgetFrom < 0 || s.householdBudgetFrom > 105)) ||
@@ -1507,6 +1552,16 @@
       const canonical = rebuild(s,false);
       return canonical !== null && same(canonical,s);
     } catch { return false; }
+  }
+  function upgradeUnanswered(s, fraction=0) {
+    if (s?.version!==2 || s.placeLifeVersion || s.ended || !root.PlaceLives?.packs.has(root.PlaceLives.iso(s))) return s;
+    const sharedChoice=["temper","make","interest","childhood","training","club","self"].includes(s.pending?.id);
+    const shoePage=s.age===4 && s.scenes.find(e=>e.title==="认人的鞋");
+    if (shoePage && fraction>=shoePage.at) return s;
+    const answered=s.actions.some(a=>a.age===s.age && a.type==="choose");
+    if (shoePage && answered) return rebuild({...s,placeLifeVersion:1,placeLifeFrom:5,placePagesFrom:4},false) || s;
+    if (!(sharedChoice || shoePage && (!s.pending || s.pending.id.startsWith("story-"))) || answered) return s;
+    return rebuild({...s,placeLifeVersion:1,placeLifeFrom:s.age},false) || s;
   }
   function finance(s) {
     const active = regional(s);
@@ -1525,6 +1580,6 @@
       familySupport:active && s.age < 17, lastYear:lastYear ? {...lastYear} : null,
       transactions:(s.transactions||[]).map(t=>({...t})), commute:s.commute || null};
   }
-  root.Life = Object.freeze({create,advance,next,choose,rewind,valid,yearScenes,focusOptions,setFocus,shopOptions,buy,finance,money,moneyText,
+  root.Life = Object.freeze({create,advance,next,choose,rewind,valid,upgradeUnanswered,yearScenes,focusOptions,setFocus,shopOptions,buy,finance,money,moneyText,
     legacyEconomy});
 })(globalThis);

@@ -4,7 +4,7 @@
   const chapterParam = new URLSearchParams(location.search).get("chapter");
   if (chapterParam) {
     const loader = document.createElement("script");
-    loader.src = "./dhaka-preview.js?v=20261128-world";
+    loader.src = "./dhaka-preview.js?v=20261129-local-pages";
     loader.onerror = () => {
       const main = document.getElementById("main");
       main.innerHTML = '<p>片段载入中断。<a href="?chapter=world">打开故事目录</a> · <a href="./">返回游戏</a></p>';
@@ -39,9 +39,10 @@
   const api = window.Life;
   const clockAPI = window.AnnualClock;
   const stage = window.LifeStageView;
-  if (!api || !clockAPI || !stage) {
+  if (!api || !clockAPI || !stage || !window.PlaceCrossroads || window.PlaceLives?.packs.size !== 12 ||
+      window.PlaceLives.seasonsByPlace.size !== 12) {
     notice.hidden = false;
-    notice.textContent = "人生引擎、时钟或互动舞台未能载入，请刷新页面；离线游玩时请检查游戏文件是否完整。";
+    notice.textContent = "这一生的剧情或舞台还没加载完整，请刷新页面重试。";
     return;
   }
   let clock = clockAPI.restore(null);
@@ -308,7 +309,7 @@
     return '<div class="registration stage-birth"><div class="birth-stage-head"><p class="eyebrow">出生登记 · '+
       safe(s.birthYear)+'年'+(s.month?s.month+'月':'')+'</p><h1 id="stepHeading" tabindex="-1">'+safe(s.name)+'</h1>'+
       '<p>'+safe(where)+' · 家境'+safe(wealth)+'</p></div><div class="stage-layout">'+stage.frame()+
-      '<section class="birth-card story stage-side"><h2>来到这个世界</h2><p class="stage-direction">碰一碰画里的玩具小鸟或小铃，也可以直接出发。</p>'+
+      '<section class="birth-card story stage-side"><h2>来到这个世界</h2><p class="stage-direction">可以逗逗小鸟、听听铃声，也可以直接开始。</p>'+
       '<div class="story-actions">'+button("start","开始这一生","primary")+durationSelect()+'</div>'+
       '<details class="stage-original"><summary>完整出生登记与故事</summary><dl class="birth-facts" id="birthFacts">'+birthFields(s)+
       (Number.isFinite(s.origin?.lifeExp)?field("地区预期寿命基准",number(s.origin.lifeExp)+"岁"):"")+'</dl><p class="birth-story">'+
@@ -534,9 +535,9 @@
       return;
     }
     if (!api.valid(envelope.state)) throw new Error("Invalid save");
-    state = envelope.state;
+    clock = clockAPI.restore(envelope.clock, envelope.state);
+    state = api.upgradeUnanswered(envelope.state, clock.fraction);
     moveId = envelope.moveId || null;
-    clock = clockAPI.restore(envelope.clock, state);
     const compare = envelope.previous;
     previous = compare && Object.hasOwn(ROUTES, compare.route) && typeof compare.report?.opportunity === "string" &&
       Array.isArray(compare.report.rows) && compare.report.rows.every(row => row && Number.isInteger(row.age) &&

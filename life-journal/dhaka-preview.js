@@ -79,7 +79,7 @@
   }
 
   async function open() {
-    const url = isDhaka?"./assets/dhaka-chapter.json?v=20261128-dhaka":"./assets/world-chapters/"+chapter.key+".json?v=20261128-world";
+    const url = (isDhaka ? "./assets/dhaka-chapter.json" : "./assets/world-chapters/"+chapter.key+".json") + "?v=20261129-local-pages";
     const response = await fetch(url);
     if (!response.ok) throw Error("chapter");
     const sample = await response.json();

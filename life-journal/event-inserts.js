@@ -73,9 +73,12 @@
     "frame-080":1980,"frame-097":1975,"frame-101":1980,"frame-104":1970,"frame-109":1980,
     "frame-114":1980,"frame-134":1970,"frame-149":1980,"frame-159":2013,"frame-164":1990,
     "frame-168":2008,"frame-175":1990};
+  const placeLife=info=>info?.openingInsert===true || /\/place-life$/.test(info?.sourceKey||"") ||
+    [info?.cardId,info?.eventId].some(id=>id?.startsWith("place-life-"));
   function resolve(info,active,s={}){
     if(info.items?.some(i=>i.id==="__ledger"))return "accounts";
     if(info.mode==="farewell"||info.items?.some(i=>i.id==="__note"))return "journal";
+    if(placeLife(info))return globalThis.PlaceArt?.identify(s,info)||"journal";
     if(info.mode==="response"&&results.has(info.eventTitle))return results.get(info.eventTitle);
     const chosen=active&&info.items?.find(i=>i.id===active&&!i.id.startsWith("__"));
     const words=[chosen?.fullLabel||chosen?.label,info.eventTitle,info.detail].filter(Boolean);
@@ -92,15 +95,99 @@
     for(const wordsHere of words){const found=illustrations.find(([,re])=>re.test(wordsHere));if(found)return "study-"+found[0];}
     return "journal";
   }
+  const paperFont='"Kaiti SC",KaiTi,STKaiti,"Songti SC",SimSun,"Noto Serif CJK SC",serif';
+  const leafLayouts=new WeakMap();
+  function linesOf(ctx,text,width) {
+    const lines=[];
+    for(const paragraph of text.split(/\n+/)){
+      let row="";
+      for(const word of paragraph.match(/[\p{Script=Latin}\p{M}\d]+(?:[-’'][\p{Script=Latin}\p{M}\d]+)*|./gu)||[]){
+        if(row && ctx.measureText(row+word).width>width && !/^[。！？，、：；」』）》]/u.test(word)){
+          lines.push(row.trimEnd());row="";
+        }
+        if(row||word.trim())row+=word;
+      }
+      if(row)lines.push(row);
+    }
+    return lines;
+  }
+  function pageLayout(ctx,info,s) {
+    if(leafLayouts.has(info))return leafLayouts.get(info);
+    const age=info.eventAge??s.age;
+    const title=info.eventTitle||info.caption||"";
+    let text=info.detail||info.caption||"";
+    if(globalThis.LifeDesk)text=LifeDesk.moneyText(s,text);
+    ctx.font="600 28px "+paperFont;
+    const titles=linesOf(ctx,title,218);
+    ctx.font="23px "+paperFont;
+    const prose=linesOf(ctx,text===title?"":text,218);
+    const location=globalThis.LifeWorld?.place?.(s.region,s.birthYear);
+    const here=location?.country||s.origin?.country||"";
+    const layout={titles,prose,age,here};
+    leafLayouts.set(info,layout);
+    return layout;
+  }
+  function shoeSketch(ctx) {
+    // Two outlines and the loose seam mentioned in the child's recollection.
+    function shoe(x,y,size,tilt,worn) {
+      ctx.save();ctx.translate(x,y);ctx.scale(size,size);ctx.rotate(tilt);
+      ctx.strokeStyle="#71513b";ctx.lineWidth=1.8;
+      ctx.beginPath();ctx.moveTo(1,0);ctx.bezierCurveTo(0,-10,0,-19,4,-24);
+      ctx.bezierCurveTo(12,-18,18,-11,29,-17);ctx.lineTo(38,-24);
+      ctx.bezierCurveTo(46,-20,47,-10,68,-7);ctx.bezierCurveTo(82,-5,81,3,76,5);
+      ctx.bezierCurveTo(53,12,24,10,2,6);ctx.closePath();ctx.stroke();
+      ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(3,1);ctx.bezierCurveTo(25,5,56,9,78,1);
+      ctx.moveTo(6,-19);ctx.bezierCurveTo(16,-12,19,-8,31,-13);
+      ctx.moveTo(36,-19);ctx.lineTo(46,-12);ctx.moveTo(39,-15);ctx.lineTo(49,-9);ctx.stroke();
+      if(worn){ctx.beginPath();ctx.moveTo(5,-9);ctx.lineTo(12,-7);ctx.lineTo(10,-3);ctx.lineTo(15,-4);
+        ctx.moveTo(7,-6);ctx.lineTo(4,-3);ctx.moveTo(14,-7);ctx.lineTo(18,-5);ctx.stroke();}
+      ctx.restore();
+    }
+    shoe(26,0,.80,-.17,false);shoe(1,23,1.14,-.09,true);
+  }
+  function ink(ctx,x,y,text,font,color) {
+    ctx.font=font+" "+paperFont;ctx.fillStyle=color;ctx.fillText(text,x,y);
+  }
+  function drawLeaf(info,s,art,key) {
+    const {ctx}=art;
+    ctx.save();
+    const {titles,prose,age,here}=pageLayout(ctx,info,s);
+    ctx.globalCompositeOperation="multiply";
+    // Each leaf has its own baseline, margin and fold. The controls live outside the paper.
+    ctx.save();ctx.transform(1,.014,-.013,1,32,0);
+    ink(ctx,5,42,[here,Number.isFinite(age)?age+(info.recollected?"岁那年":"岁"):""].filter(Boolean).join("  ·  "),"19px","#704122");
+    ctx.strokeStyle="#a88155";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(6,53);ctx.lineTo(231,53);ctx.stroke();
+    titles.slice(0,4).forEach((line,i)=>ink(ctx,5,99+i*34,line,"600 28px","#54341f"));
+    if(info.eventTitle==="认人的鞋" && /鞋/.test(info.detail)){
+      ctx.save();ctx.translate(65,193);shoeSketch(ctx);ctx.restore();
+    }else if(key.startsWith("study-") && titles.length<4){
+      art.prop(key.slice(6),125,238,titles.length>2?76:97,-.04,.80);
+    }
+    if(s.name)ink(ctx,5,258,s.name,"17px","#77513a");
+    ctx.restore();
+    ctx.save();ctx.transform(1,-.017,.009,1,333,0);
+    // Keep the body inside the right leaf even when the last sentence continues.
+    const maxLines=8;
+    prose.slice(0,maxLines).forEach((line,i)=>{
+      const excerpt=i===maxLines-1&&prose.length>maxLines?line.replace(/[，。；、：]$/u,"")+"…":line;
+      ink(ctx,4,56+29*i,excerpt,"23px","#443022");
+    });
+    ctx.restore();ctx.restore();
+  }
   function draw(info,s,art,t,v,active,key){
+    if(key.startsWith("plate-")){
+      globalThis.PlaceArt.paint(art.ctx,key,info,t,v);
+      return;
+    }
     const illustration=key.startsWith("study-"),path=key.includes("/")?key:directory+(illustration?"journal":key);
     const {ctx,backdrop,canPaint}=art;
     const item=info.items?.find(i=>i.id===active),acting=Boolean(item&&!item.id.startsWith("__"));
     const index=acting?info.items.indexOf(item):0;
     const direction=index%2?1:-1;
     const age=info.eventAge??s.age;
-    const zoom=1+.075*v,drift=(info.reducedMotion||info.paused)?0:Math.sin(t*.3)*.6;
-    backdrop(path,direction*v*10+drift,zoom);
+    const onPaper=key==="journal"||illustration;
+    const zoom=onPaper?1:1+.075*v,drift=(onPaper||info.reducedMotion||info.paused)?0:Math.sin(t*.3)*.6;
+    backdrop(path,(onPaper?0:direction*v*10)+drift,zoom);
     if(!canPaint(path))return;
     if(key==="story-frames/frame-039"){
       const oldYear=Number.isInteger(s.birthYear)&&Number.isFinite(age)?s.birthYear+Math.min(23,Math.max(0,age-1)):null;
@@ -112,29 +199,7 @@
       ctx.fillStyle="#543027";ctx.fillText(inscription,0,0);ctx.restore();
       return;
     }
-    if(key!=="journal"&&!illustration)return;
-    const title=acting?(item.fullLabel||item.label):info.eventTitle||info.caption;
-    const content=(title||"").trim();
-    if(!content)return;
-    ctx.save();
-    ctx.translate(0,-2*v);ctx.rotate(-.012);
-    ctx.textAlign="center";
-    ctx.fillStyle="#82583b";
-    const center=illustration?392:300;
-    if(illustration)art.prop(key.slice(6),173,180,116,v*.025*direction);
-    ctx.font='14px "Journal Pixel", "Microsoft YaHei", sans-serif';
-    if(Number.isFinite(age))ctx.fillText(age+" 岁",center,75);
-    const letters=Array.from(content),lines=[];
-    ctx.font='bold 20px "Journal Pixel", "Microsoft YaHei", sans-serif';
-    let row="";
-    for(const c of letters){
-      if(row&&ctx.measureText(row+c).width>(illustration?210:354)){lines.push(row);row="";}
-      row+=c;
-    }
-    if(row)lines.push(row);
-    ctx.fillStyle="#493347";
-    lines.forEach((line,i)=>ctx.fillText(line,center,109+i*25));
-    ctx.restore();
+    if(onPaper)drawLeaf(info,s,art,key);
   }
-  globalThis.EventInserts=Object.freeze({resolve,draw});
+  globalThis.EventInserts=Object.freeze({resolve,draw,placeLife});
 })();
